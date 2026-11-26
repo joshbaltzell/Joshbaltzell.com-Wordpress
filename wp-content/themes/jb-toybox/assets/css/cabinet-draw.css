@@ -245,7 +245,7 @@
   grid-template-rows: auto 1fr;
   align-items: start;
   gap: var(--space-2) var(--space-4);
-  min-height: 94px;
+  min-height: 7.5rem;
   padding: var(--space-3) var(--space-4);
   background: var(--cabinet-paper);
   color: var(--cabinet-paper-ink);
@@ -350,11 +350,11 @@
   transform: skewX(33deg) rotate(-60deg);
 }
 
-@media (max-width: 520px) {
+@media (max-width: 40rem) {
   [data-cabinet] .cabinet-draw__tray {
     grid-template-rows: auto 1fr;
     column-gap: var(--space-2);
-    min-height: 157px;
+    min-height: 9.875rem;
   }
 
   [data-cabinet] .cabinet-draw__label {
@@ -369,5 +369,12 @@
 
   [data-cabinet] .cabinet-draw__prize {
     grid-column: 1 / -1;
+  }
+}
+
+/* Reserve the third line a long book or game title needs on a narrow phone. */
+@media (max-width: 25.625rem) {
+  [data-cabinet] .cabinet-draw__tray {
+    min-height: 12rem;
   }
 }
