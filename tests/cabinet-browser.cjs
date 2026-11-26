@@ -18,9 +18,9 @@ test('a keyboard hatch pull leaves the first new card visible after its pile set
   try {
     await page.goto(home);
     const pile = page.locator('[data-cabinet-stack] .pile');
-    const beforePull = await pile.locator('> li:not([hidden])').count();
     const lever = page.locator('[data-cabinet-hatch] button');
     await lever.waitFor({ state: 'visible' });
+    const beforePull = await pile.locator('> li:not([hidden])').count();
     assert.ok(beforePull > 0 && beforePull < await pile.locator('> li').count(), 'fixture needs two batches');
     const target = pile.locator('> li').nth(beforePull).locator('.blk__link');
     await lever.focus();
@@ -38,6 +38,40 @@ test('a keyboard hatch pull leaves the first new card visible after its pile set
       const rect = link.getBoundingClientRect();
       return document.activeElement === link && rect.top < window.innerHeight && rect.bottom > 0;
     }), 'the focused card must remain on screen');
+  } finally {
+    await page.close();
+  }
+});
+
+test('PageDown during the final hatch pull leaves keyboard focus on the lever', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
+  try {
+    await page.addInitScript(() => localStorage.setItem('jb-view', 'pile'));
+    await page.goto(home);
+    const rack = page.locator('[data-cabinet-stack] .rack');
+    const lever = page.locator('[data-cabinet-hatch] button');
+    const cards = rack.locator('.pile > li');
+    const remaining = () => rack.locator('.pile > li[hidden]').count();
+    await lever.waitFor({ state: 'visible' });
+    const batch = await rack.locator('.pile > li:not([hidden])').count();
+    assert.ok(batch > 0 && await remaining() > 0, 'fixture needs two batches');
+    while (await remaining() > batch) {
+      const next = cards.nth(await cards.count() - await remaining()).locator('.blk__link');
+      await lever.press('Enter');
+      await page.waitForFunction(link => document.activeElement === link, await next.elementHandle());
+    }
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForFunction(() => document.querySelector('[data-cabinet-stack] .rack').__stack.state().motion);
+    await lever.press('Enter');
+    await page.keyboard.press('PageDown');
+    // Let the final arrivals and their focus handling finish.
+    await page.waitForTimeout(5200);
+    assert.equal(await remaining(), 0);
+    assert.equal(await lever.getAttribute('aria-disabled'), 'true');
+    assert.ok(await lever.evaluate(button => document.activeElement === button), 'the canceled reveal keeps the lever focused');
+    await page.keyboard.press('Tab');
+    await lever.waitFor({ state: 'hidden' });
   } finally {
     await page.close();
   }

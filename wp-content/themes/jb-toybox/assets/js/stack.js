@@ -708,7 +708,7 @@
       if (!moreBtn) return;
       var left = totalMatching() - count();
       if (hatch) {
-        hatch.hidden = left <= 0 && !moreReveal;
+        hatch.hidden = left <= 0 && !moreReveal && document.activeElement !== moreBtn;
         moreBtn.setAttribute('aria-disabled', String(!!moreReveal || left <= 0));
         moreLabel.textContent = left > 0 ? 'Pull for ' + Math.min(batch, left) + ' more' : 'All in';
         return;
@@ -735,20 +735,20 @@
       }
       var reveal = moreReveal;
       moreReveal = null;
-      syncMore();
-      if (!link || reveal.cancelled) return;
-      if (reveal.focus) {
-        if (document.activeElement !== reveal.from && document.activeElement !== document.body) return;
-        link.focus({ preventScroll: true });
+      var shouldReveal = link && !reveal.cancelled;
+      if (shouldReveal && reveal.focus) {
+        shouldReveal = document.activeElement === moreBtn || document.activeElement === document.body;
+        if (shouldReveal) link.focus({ preventScroll: true });
       }
-      link.scrollIntoView({ block: 'center', inline: 'nearest', behavior: S.motion && !mq.matches ? 'smooth' : 'instant' });
+      syncMore();
+      if (shouldReveal) link.scrollIntoView({ block: 'center', inline: 'nearest', behavior: S.motion && !mq.matches ? 'smooth' : 'instant' });
     }
     function more(e) {
       if (cabinet) {
         if (moreReveal || totalMatching() <= count()) return;
         var first = active.findIndex(function (shown, i) { return !shown && matches(i); });
         if (e) {
-          moreReveal = { index: first, focus: e.detail === 0, from: e.currentTarget };
+          moreReveal = { index: first, focus: e.detail === 0 };
           if (S.motion && !mq.matches) {
             moreBtn.classList.remove('is-pulled'); void moreBtn.offsetWidth; moreBtn.classList.add('is-pulled');
             clack();
@@ -788,6 +788,7 @@
       report();
     }
     if (moreBtn) moreBtn.addEventListener('click', more);
+    if (hatch) moreBtn.addEventListener('blur', function () { requestAnimationFrame(syncMore); });
     if (cabinet) {
       function cancelReveal(e) {
         if (!moreReveal) return;

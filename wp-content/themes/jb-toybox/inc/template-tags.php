@@ -69,16 +69,17 @@ function jb_card( $post, $toy_types = false, $age = null, $cabinet = false ) {
 	$kind  = jb_kind( $post );
 	$label = $kind['singular'];
 	$type  = '';
+	$play  = '';
 	// A post in Toys says whether it is a toy or a game, wherever its block appears.
 	if ( 'toy' === $kind['kind'] ) {
 		$type  = get_post_meta( $post->ID, 'toy_type', true );
 		$label = $type ? $type : $label;
+		$play  = $cabinet ? jb_cabinet_play_url( $post ) : jb_site_url( get_post_meta( $post->ID, 'toy_play_url', true ) );
 	}
 
 	// A rule gives the block one of the built-in animated covers (data-rule).
 	$rule  = get_post_meta( $post->ID, 'rule', true );
 	$cover = get_the_post_thumbnail_url( $post, 'jb-cover' );
-	$play  = 'toy' === $kind['kind'] ? jb_site_url( get_post_meta( $post->ID, 'toy_play_url', true ) ) : '';
 	$pitch = has_excerpt( $post ) ? get_the_excerpt( $post ) : '';
 	$tags  = wp_list_pluck( (array) get_the_tags( $post->ID ), 'slug' );
 
@@ -110,11 +111,10 @@ function jb_card( $post, $toy_types = false, $age = null, $cabinet = false ) {
 	<?php
 	if ( $story ) :
 		$story_title = html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		$story_play  = jb_cabinet_play_url( $post );
 		?>
 	<button class="cabinet-stack__flip" type="button" hidden data-cabinet-flip aria-haspopup="dialog" aria-controls="cabinet-story"
 		data-cabinet-note="<?php echo esc_attr( $story ); ?>" data-cabinet-title="<?php echo esc_attr( $story_title ); ?>"
-		<?php if ( $story_play ) : ?>data-cabinet-play="<?php echo esc_url( $story_play, array( 'http', 'https' ) ); ?>"<?php endif; ?>>
+		<?php if ( $play ) : ?>data-cabinet-play="<?php echo esc_url( $play, array( 'http', 'https' ) ); ?>"<?php endif; ?>>
 		<span class="cabinet-stack__flip-arrow" aria-hidden="true">&#8630;</span>
 		<span class="sr-only"><?php echo esc_html( sprintf( /* translators: %s: post title. */ __( 'Making of %s', 'jb-toybox' ), $story_title ) ); ?></span>
 	</button>
