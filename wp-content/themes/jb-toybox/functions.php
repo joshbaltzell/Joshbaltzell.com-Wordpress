@@ -14,6 +14,8 @@ require get_theme_file_path( 'inc/kinds.php' );
 require get_theme_file_path( 'inc/template-tags.php' );
 require get_theme_file_path( 'inc/social.php' );
 require get_theme_file_path( 'inc/analytics.php' );
+require get_theme_file_path( 'inc/home-cabinet.php' );
+require get_theme_file_path( 'inc/cabinet-draw.php' );
 
 /**
  * Theme supports and image sizes.
@@ -26,7 +28,7 @@ function jb_toybox_setup() {
 	add_theme_support( 'html5', array( 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' ) );
 	add_theme_support( 'editor-styles' );
 
-	// A page's Excerpt is the paragraph under its title; the front page's is the home page's introduction.
+	// A page's Excerpt supplies its lead paragraph on ordinary pages.
 	add_post_type_support( 'page', 'excerpt' );
 
 	// Cover art on a block in the stack: 16:9, cropped to fill, at twice the drawn size.
@@ -66,6 +68,18 @@ function jb_toybox_enqueue_assets() {
 
 	$site = get_theme_file_path( 'assets/js/site.js' );
 	wp_enqueue_script( 'jb-site', get_theme_file_uri( 'assets/js/site.js' ), array(), filemtime( $site ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+
+	if ( is_front_page() ) {
+		foreach ( array( 'cabinet', 'cabinet-draw', 'cabinet-stack' ) as $name ) {
+			$file = "assets/css/$name.css";
+			wp_enqueue_style( "jb-$name", get_theme_file_uri( $file ), $previous, filemtime( get_theme_file_path( $file ) ) );
+			$previous = array( "jb-$name" );
+		}
+		foreach ( array( 'cabinet-stories', 'cabinet-draw' ) as $name ) {
+			$file = "assets/js/$name.js";
+			wp_enqueue_script( "jb-$name", get_theme_file_uri( $file ), array(), filemtime( get_theme_file_path( $file ) ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		}
+	}
 
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
