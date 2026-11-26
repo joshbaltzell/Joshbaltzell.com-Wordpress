@@ -63,8 +63,9 @@ function jb_lead() {
  * @param WP_Post    $post      The post.
  * @param bool       $toy_types Unused; kept so existing calls still work.
  * @param float|null $age       0 for the newest in a list, 1 for the oldest. Older blocks sit further back.
+ * @param bool       $cabinet   Show the making-of corner on eligible cabinet cards.
  */
-function jb_card( $post, $toy_types = false, $age = null ) {
+function jb_card( $post, $toy_types = false, $age = null, $cabinet = false ) {
 	$kind  = jb_kind( $post );
 	$label = $kind['singular'];
 	$type  = '';
@@ -82,6 +83,7 @@ function jb_card( $post, $toy_types = false, $age = null ) {
 	$tags  = wp_list_pluck( (array) get_the_tags( $post->ID ), 'slug' );
 
 	$design = jb_block_design( $post );
+	$story  = $cabinet ? jb_cabinet_story( $post ) : '';
 
 	$attrs  = ' data-post="' . esc_attr( $post->ID ) . '" data-kind="' . esc_attr( $kind['kind'] ) . '"';
 	$attrs .= $tags ? ' data-tags="' . esc_attr( implode( ' ', $tags ) ) . '"' : '';
@@ -104,6 +106,18 @@ function jb_card( $post, $toy_types = false, $age = null ) {
 		<?php if ( $pitch ) : ?><span class="blk__pitch"><?php echo esc_html( wp_trim_words( $pitch, 22 ) ); ?></span><?php endif; ?>
 		<?php if ( $play ) : ?><a class="btn btn--small btn--primary blk__play" href="<?php echo esc_url( $play ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Play', 'jb-toybox' ); ?><span class="sr-only"> <?php echo esc_html( get_the_title( $post ) ); ?> (opens in a new tab)</span></a><?php endif; ?>
 	</span>
+	<?php endif; ?>
+	<?php
+	if ( $story ) :
+		$story_title = html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$story_play  = jb_cabinet_play_url( $post );
+		?>
+	<button class="cabinet-stack__flip" type="button" hidden data-cabinet-flip aria-haspopup="dialog" aria-controls="cabinet-story"
+		data-cabinet-note="<?php echo esc_attr( $story ); ?>" data-cabinet-title="<?php echo esc_attr( $story_title ); ?>"
+		<?php if ( $story_play ) : ?>data-cabinet-play="<?php echo esc_url( $story_play, array( 'http', 'https' ) ); ?>"<?php endif; ?>>
+		<span class="cabinet-stack__flip-arrow" aria-hidden="true">&#8630;</span>
+		<span class="sr-only"><?php echo esc_html( sprintf( /* translators: %s: post title. */ __( 'Making of %s', 'jb-toybox' ), $story_title ) ); ?></span>
+	</button>
 	<?php endif; ?>
 </div>
 	<?php
@@ -204,6 +218,17 @@ function jb_block_design( $post ) {
 }
 
 /**
+ * The optional slider that tilts the well while motion is on.
+ */
+function jb_stack_tilt() {
+	?>
+	<div class="rack__machine" hidden>
+		<div class="tilt" data-tilt role="slider" tabindex="0" aria-label="<?php esc_attr_e( 'Tilt the well. Hold the left or right arrow key.', 'jb-toybox' ); ?>" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="tilt__track" aria-hidden="true"></span><span class="tilt__knob" aria-hidden="true"></span><span class="tilt__label" aria-hidden="true"><?php esc_html_e( 'Tilt', 'jb-toybox' ); ?></span></div>
+	</div>
+	<?php
+}
+
+/**
  * The stack: blocks in a well, newest on top.
  *
  * @param WP_Post[] $posts Posts, newest first.
@@ -214,6 +239,7 @@ function jb_block_design( $post ) {
  *     @type string $empty      What will land here, for the empty state.
  *     @type int    $batch      How many show at first, and how many each press of More adds.
  *     @type int    $batch_phone The same, on a narrow screen.
+ *     @type bool   $cabinet     Opt into the homepage cabinet controls and cards.
  * }
  */
 function jb_stack( $posts, $args = array() ) {
@@ -226,6 +252,7 @@ function jb_stack( $posts, $args = array() ) {
 			'empty'       => __( 'When there is something, it will fall in from the top.', 'jb-toybox' ),
 			'batch'       => 12,
 			'batch_phone' => 9,
+			'cabinet'     => false,
 		)
 	);
 
@@ -237,38 +264,66 @@ function jb_stack( $posts, $args = array() ) {
 	}
 
 	wp_enqueue_script( 'jb-stack' );
-	$last = max( 1, count( $posts ) - 1 );
+	$last    = max( 1, count( $posts ) - 1 );
+	$cabinet = $args['cabinet'];
 	?>
+<?php if ( $cabinet ) : ?>
+<div class="cabinet-stack" data-cabinet-stack>
+<div class="cabinet-stack__controls" data-cabinet-controls hidden>
+<?php else : ?>
 <div class="rack__bar">
 	<span class="t-readout" data-stack-status role="status"></span>
 	<span class="l-row">
+	<?php endif; ?>
 		<span class="rack__view" role="group" aria-label="<?php esc_attr_e( 'View', 'jb-toybox' ); ?>" data-stack-views hidden><button class="btn btn--small" type="button" data-stack-view="pile" aria-pressed="true"><?php esc_html_e( 'Pile', 'jb-toybox' ); ?></button><button class="btn btn--small" type="button" data-stack-view="shelf" aria-pressed="false"><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></button></span>
+	<?php if ( $cabinet ) : ?>
+	<details class="cabinet-stack__drawer">
+		<summary><?php esc_html_e( 'Controls', 'jb-toybox' ); ?></summary>
+		<div class="cabinet-stack__drawer-body">
+		<span class="l-row">
+	<?php endif; ?>
 		<button class="btn btn--small" type="button" data-stack-tidy hidden><?php esc_html_e( 'Tidy up', 'jb-toybox' ); ?></button>
 		<button class="btn btn--small" type="button" data-stack-shake hidden><?php esc_html_e( 'Shake', 'jb-toybox' ); ?></button>
 		<button class="btn btn--small" type="button" data-stack-motion hidden><?php esc_html_e( 'Pause motion', 'jb-toybox' ); ?></button>
 		<button class="btn btn--small" type="button" data-stack-sound aria-pressed="true" hidden><?php esc_html_e( 'Sound on', 'jb-toybox' ); ?></button>
 	</span>
+	<?php if ( $cabinet ) : ?>
+			<?php jb_stack_tilt(); ?>
+			<span class="t-readout cabinet-stack__status" data-stack-status role="status"></span>
+		</div>
+	</details>
+	<?php else : ?>
 	<?php // On a phone the buttons and the tilt handle roll up behind this, so the pile is on the first screen. ?>
 	<button class="btn btn--small rack__tools" type="button" aria-expanded="false" data-stack-tools hidden><?php esc_html_e( 'Controls', 'jb-toybox' ); ?></button>
+	<?php endif; ?>
 </div>
 <section class="rack" data-stack data-across="2" data-seed="<?php echo esc_attr( $args['seed'] ); ?>" data-batch="<?php echo esc_attr( $args['batch'] ); ?>" data-batch-phone="<?php echo esc_attr( $args['batch_phone'] ); ?>" aria-label="<?php echo esc_attr( $args['label'] ); ?>">
-	<div class="rack__machine" hidden>
-		<div class="tilt" data-tilt role="slider" tabindex="0" aria-label="<?php esc_attr_e( 'Tilt the well. Hold the left or right arrow key.', 'jb-toybox' ); ?>" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="tilt__track" aria-hidden="true"></span><span class="tilt__knob" aria-hidden="true"></span><span class="tilt__label" aria-hidden="true"><?php esc_html_e( 'Tilt', 'jb-toybox' ); ?></span></div>
-	</div>
+	<?php if ( ! $cabinet ) : ?>
+		<?php jb_stack_tilt(); ?>
+	<?php endif; ?>
 	<div class="floor"></div><?php // The pile floats up, so its floor is a ceiling above the well. ?>
 	<div class="shaft"><span class="rail rail--l"></span>
 		<div class="well"><ol class="pile" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: name of the list. */ __( '%s, newest first', 'jb-toybox' ), $args['label'] ) ); ?>">
 			<?php foreach ( array_values( $posts ) as $i => $post ) : ?>
-			<li><?php jb_card( $post, $args['toy_types'], $i / $last ); ?></li>
+			<li><?php jb_card( $post, $args['toy_types'], $i / $last, $cabinet ); ?></li>
 			<?php endforeach; ?>
 		</ol></div>
 	<span class="rail rail--r"></span>
+	<?php if ( ! $cabinet ) : ?>
 	<div class="lever-dock" hidden><?php // Sticks to the bottom of the screen while you scroll the well, and rests where new blocks come in. ?>
 		<button class="lever" type="button" data-lever><span class="lever__slot" aria-hidden="true"><span class="lever__arm"></span></span><span class="lever__label"></span></button>
 	</div>
+	<?php endif; ?>
 	</div>
 </section>
+<?php if ( $cabinet ) : ?>
+	<div class="cabinet-stack__hatch" hidden data-cabinet-hatch>
+		<button class="lever" type="button" data-stack-more><span class="lever__slot" aria-hidden="true"><span class="lever__arm"></span></span><span class="lever__label" data-cabinet-more-label></span></button>
+	</div>
+</div>
+<?php else : ?>
 <p class="rack__more"><button class="btn" type="button" data-stack-more hidden></button></p>
+	<?php endif; ?>
 	<?php
 }
 

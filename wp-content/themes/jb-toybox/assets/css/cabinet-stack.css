@@ -1,0 +1,199 @@
+/* The homepage's stack controls and the hatch beside the well. */
+[data-cabinet] .cabinet-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+[data-cabinet] .cabinet-stack__controls {
+  display: grid;
+  gap: var(--space-2);
+}
+
+[data-cabinet] .cabinet-stack__controls .btn,
+[data-cabinet] .cabinet-stack__drawer summary {
+  min-height: var(--size-tap);
+}
+
+[data-cabinet] .cabinet-stack__controls [data-stack-view][aria-pressed="true"] {
+  background: var(--cabinet-accent, var(--primary));
+  color: var(--cabinet-on-accent, var(--on-primary));
+}
+
+[data-cabinet] .cabinet-stack__drawer {
+  justify-self: start;
+  min-width: 0;
+  border: var(--outline-part) solid var(--cabinet-edge, var(--ink));
+  border-radius: var(--radius-md);
+  background: var(--cabinet-paper, var(--ground-raised));
+  color: var(--cabinet-paper-ink, var(--ink));
+}
+
+[data-cabinet] .cabinet-stack__drawer summary {
+  box-sizing: border-box;
+  align-content: center;
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--text-readout);
+  font-weight: var(--weight-bold);
+}
+
+[data-cabinet] .cabinet-stack__drawer-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+[data-cabinet] .cabinet-stack__drawer-body .rack__machine {
+  margin: 0;
+}
+
+[data-cabinet] .cabinet-stack__drawer .tilt__knob {
+  background: var(--cabinet-accent, var(--primary));
+  /* Keep the knob on its track if the available width is less than 14rem. */
+  left: clamp(var(--space-4), calc(50% + var(--tilt) * (50% - var(--space-4))), calc(100% - var(--space-4)));
+  translate: -50% -50%;
+  transition-property: left;
+}
+
+[data-cabinet] .cabinet-stack__drawer .tilt.is-held .tilt__knob {
+  transition: none;
+}
+
+[data-cabinet] .cabinet-stack__status {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+[data-cabinet] .cabinet-stack__hatch {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  justify-content: end;
+}
+
+[data-cabinet] .cabinet-stack__hatch .lever {
+  max-width: 100%;
+  padding: var(--space-2);
+  border: var(--outline-part) solid var(--cabinet-edge, var(--ink));
+  border-radius: var(--radius-md);
+  background: var(--cabinet-shell, var(--part-moss));
+  box-shadow: inset 0 0 0 var(--outline-hair) var(--cabinet-paper, var(--ground-raised)), var(--edge-rest);
+  text-align: start;
+  font-family: var(--font-mono);
+  font-size: var(--text-readout);
+  line-height: var(--leading-ui);
+  color: var(--cabinet-ink, var(--on-olive));
+}
+
+[data-cabinet] .cabinet-stack__hatch .lever:focus-visible {
+  box-shadow: var(--focus-ring), var(--edge-rest);
+}
+
+[data-cabinet] .cabinet-stack__hatch .lever__slot {
+  flex-shrink: 0;
+}
+
+[data-cabinet] .cabinet-stack__hatch .lever[aria-disabled="true"] {
+  cursor: progress;
+}
+
+@media (min-width: 600px) {
+  [data-cabinet] .cabinet-stack__controls {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (min-width: 900px) {
+  [data-cabinet] .cabinet-stack {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 8.5rem);
+    column-gap: var(--space-4);
+  }
+
+  [data-cabinet] .cabinet-stack__controls {
+    grid-column: 1 / -1;
+  }
+
+  [data-cabinet] .cabinet-stack > .rack {
+    grid-column: 1;
+  }
+
+  [data-cabinet] .cabinet-stack__hatch {
+    grid-column: 2;
+    align-items: stretch;
+  }
+
+  [data-cabinet] .cabinet-stack__hatch .lever {
+    position: sticky;
+    bottom: var(--space-4);
+  }
+}
+
+/* A shelf card should be ready for keyboard focus as soon as layout has placed it. */
+[data-cabinet] .cabinet-stack .rack--shelf .pile > li > .blk {
+  animation: none;
+}
+
+[data-cabinet] .cabinet-stack .blk[data-kind="writing"] .blk__link {
+  border-inline-start: var(--space-3) solid color-mix(in srgb, var(--on) 28%, var(--c));
+}
+
+[data-cabinet] .cabinet-stack .blk[data-kind="writing"] .det {
+  border-block-end: 3px double color-mix(in srgb, var(--on) 45%, var(--c));
+}
+
+[data-cabinet] .cabinet-stack__flip {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: var(--wall-t);
+  inset-inline-start: var(--wall-l);
+  display: grid;
+  place-items: start;
+  width: var(--size-tap);
+  height: var(--size-tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--cabinet-paper-ink, var(--ink));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+[data-cabinet] .cabinet-stack__flip::before {
+  content: "";
+  width: 1.75rem;
+  height: 1.75rem;
+  background: linear-gradient(135deg, var(--cabinet-paper, var(--ground-raised)) 0 46%, currentColor 46% 52%, var(--cabinet-accent, var(--primary)) 52%);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[data-cabinet] .cabinet-stack__flip-arrow {
+  position: absolute;
+  inset-block-start: 0.08rem;
+  inset-inline-start: 0.22rem;
+  font-family: var(--font-text);
+  font-size: 0.875rem;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+[data-cabinet] .cabinet-stack__flip:hover::before,
+[data-cabinet] .cabinet-stack__flip:focus-visible::before {
+  width: 2rem;
+  height: 2rem;
+}
+
+[data-cabinet] .cabinet-stack__flip:focus-visible,
+[data-cabinet] .cabinet-stack__drawer summary:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-cabinet] .cabinet-stack .shaft,
+  [data-cabinet] .cabinet-stack .tilt__knob {
+    transition: none;
+  }
+}
