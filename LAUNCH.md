@@ -98,6 +98,11 @@ Git push to WP Engine is not an option from this Mac: `git@git.wpengine.com` ref
   with a free personal key.
 - Update CLAUDE.md's "Production" section to describe the new site.
 
+## Later pushes
+
+- **Analytics is Google Site Kit, which lives only on production.** A push that includes the database from Local switches Site Kit off and drops its Google connection. After any database push: Plugins → activate Site Kit, reconnect it, and check that Google Analytics Realtime shows visits. Pushes of files only (theme, `mu-plugins`) don't touch it.
+- Leave the theme's own Google Analytics ID field (Settings → General) empty while Site Kit is in use.
+
 ## Rollback
 
 WP Engine portal → Backup points → restore the backup from step 1 (files and database).
