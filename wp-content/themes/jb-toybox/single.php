@@ -29,6 +29,7 @@ while ( have_posts() ) :
 				__( 'Started from', 'jb-toybox' ) => $jb_credit,
 				__( 'Source', 'jb-toybox' )   => array( 'value' => $jb_source ? '<a class="link" href="' . esc_url( $jb_source ) . '">' . esc_html__( 'Read the code', 'jb-toybox' ) . '</a>' : '' ),
 				__( 'Topics', 'jb-toybox' )   => array( 'value' => $jb_topics ),
+				__( 'Share', 'jb-toybox' )    => jb_share_fact(),
 			);
 			break;
 
@@ -42,6 +43,7 @@ while ( have_posts() ) :
 				__( 'Camera', 'jb-toybox' ) => array( 'value' => esc_html( get_post_meta( $jb_id, 'photo_camera', true ) ) ),
 				__( 'Started from', 'jb-toybox' ) => $jb_credit,
 				__( 'Topics', 'jb-toybox' ) => array( 'value' => $jb_topics ),
+				__( 'Share', 'jb-toybox' )    => jb_share_fact(),
 			);
 			break;
 
@@ -53,6 +55,7 @@ while ( have_posts() ) :
 				__( 'Reading time', 'jb-toybox' ) => array( 'value' => esc_html( jb_reading_time() ), 'mono' => true ),
 				__( 'Started from', 'jb-toybox' ) => $jb_credit,
 				__( 'Topics', 'jb-toybox' )       => array( 'value' => $jb_topics ),
+				__( 'Share', 'jb-toybox' )    => jb_share_fact(),
 			);
 	}
 	?>

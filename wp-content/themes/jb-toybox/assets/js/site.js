@@ -235,3 +235,29 @@
     });
   });
 })();
+
+/* Share in a post's spine: the system share sheet on a phone, otherwise copy the address. Without script it is a
+   plain link to the post. */
+(function () {
+  'use strict';
+  var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  [].forEach.call(document.querySelectorAll('[data-share]'), function (a) {
+    var label = a.textContent, url = a.href, title = a.getAttribute('data-share-title') || document.title;
+    var sheet = touch && navigator.share;
+    if (sheet) a.textContent = 'Share';
+    a.addEventListener('click', function (e) {
+      if (sheet) {
+        e.preventDefault();
+        navigator.share({ title: title, url: url }).catch(function () {});
+        return;
+      }
+      if (!navigator.clipboard) return;
+      e.preventDefault();
+      navigator.clipboard.writeText(url).then(function () {
+        a.textContent = a.getAttribute('data-share-done') || 'Link copied';
+        a.setAttribute('aria-live', 'polite');
+        setTimeout(function () { a.textContent = label; }, 2000);
+      });
+    });
+  });
+})();
