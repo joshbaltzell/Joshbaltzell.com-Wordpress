@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What happens to prices when AI agents do the shopping?</title>
+<meta name="description" content="Set how many shoppers let an AI agent find the deal, and how stores respond. See who pays less, who pays more, and who keeps the difference.">
+<link rel="stylesheet" href="../kit/toy.css">
+<link rel="stylesheet" href="../news-kit/news-kit.css">
+</head>
+<body>
+<main id="toy"></main>
+<script src="../news-kit/news-kit.js"></script>
+<script src="market.js"></script>
+<script>
+var BLUEPRINT = { label: 'Fintech Blueprint, Nov 2026', url: 'https://linas.substack.com/p/ai-agents-black-friday-2026-agentic-commerce' };
+var MAGENTIC = { label: 'Microsoft Research, Nov 2025', url: 'https://www.microsoft.com/en-us/research/publication/magentic-marketplace-an-open-source-environment-for-studying-agentic-markets/' };
+var VARIAN = { label: 'Varian, A Model of Sales (1980)', url: 'https://bookdown.org/mike/marketing_research/pricing-and-search-theory.html' };
+
+function money(v) { return NewsKit.fmt(v, '$', 2); }
+
+NewsKit.toy({
+  el: '#toy',
+  asOf: '2 Dec 2026',
+  question: 'What happens to prices when AI agents do the shopping?',
+  hook: 'On Black Friday 2026, AI agents placed well under 1% of online orders. But shoppers sent by an AI assistant bought more often than anyone else, and every big platform now has an agent that will find you the deal. ' +
+        'This follows one item, worth $100 to shoppers, sold by several stores, as more people hand the comparing to an agent.',
+
+  inputs: [
+    { id: 'agents', label: 'Shoppers who use an AI agent', min: 0, max: 100, step: 1, value: 1, unit: '%',
+      help: 'Today it’s about 1% of orders. Drag it to imagine mainstream.', source: BLUEPRINT },
+    { id: 'mode', label: 'How stores respond', value: 'one', options: [
+      { value: 'one', label: 'One price for everyone' },
+      { value: 'split', label: 'A separate price for agents' }],
+      help: 'Can a store tell an agent from a person and quote it a different price?', choice: true },
+    { id: 'match', label: 'Items an agent can match across stores', min: 0, max: 100, step: 5, value: 80, unit: '%',
+      help: 'Store brands, bundles and store-only model numbers can’t be compared.', assumed: true },
+    { id: 'first', label: 'Agent takes the first offer, not the best', min: 0, max: 100, step: 5, value: 10, unit: '%',
+      help: 'In Microsoft’s test market, every model leaned hard toward the first offer it saw. How often it settles here is a guess.', assumed: true },
+    { id: 'cut', label: 'Agent’s cut of each sale', min: 0, max: 15, step: 1, value: 0, unit: '%',
+      help: 'An affiliate fee or checkout fee the store pays on sales an agent sends.', assumed: true },
+    { id: 'stores', label: 'Stores selling the item', min: 2, max: 20, step: 1, value: 5, unit: 'stores', assumed: true },
+    { id: 'cost', label: 'What the item costs a store', min: 50, max: 90, step: 1, value: 70, unit: '$',
+      help: 'On a $100 item. The gap is the room a store has to discount.', assumed: true }
+  ],
+
+  presets: [
+    { label: 'Mainstream: 40% use agents', values: { agents: 40 } },
+    { label: 'Almost everyone', values: { agents: 85 } },
+    { label: 'Stores spot the agents', values: { agents: 40, mode: 'split' } },
+    { label: 'Stores dodge comparison', values: { agents: 40, match: 30 } },
+    { label: 'Agents that sell placement', values: { agents: 40, cut: 8, first: 40 } }
+  ],
+
+  model: function (v, kit) {
+    var M = window.AgentMarket;
+    function at(share, stores) {
+      return M.outcome({ agents: share / 100, match: v.match / 100, first: v.first / 100, cut: v.cut / 100,
+                         stores: stores || v.stores, cost: v.cost, split: v.mode === 'split' });
+    }
+    var o = at(v.agents);
+    var shares = kit.range(21, function (i) { return i * 5; });
+    var curve = shares.map(function (x) { return at(x); });
+
+    // Posted prices a person on their own might meet (one-price mode), in ten bins from the store's cost to $100.
+    var bins = [], labels = [], lo = v.cost, step = (M.R - lo) / 10;
+    for (var b = 0; b < 10; b++) {
+      var a = lo + b * step, z = a + step;
+      bins.push(v.mode === 'split' ? (b === 9 ? 1 : 0) : Math.max(0, o.eq.cdf(z + (b === 9 ? 1e-9 : 0)) - o.eq.cdf(a)));
+      labels.push(b % 3 === 0 || b === 9 ? '$' + Math.round(a) : null);
+    }
+
+    var lines = [];
+    if (v.agents < 5) lines.push('So few shoppers compare that stores barely bother to discount.');
+    else if (v.mode === 'split') lines.push('Stores give the agents the deal and charge everyone else full price. Their profit is the same as with one price.');
+    else lines.push('Stores can’t tell who is comparing, so the agents lower prices for people without one too.');
+    if (o.q < 0.6 && v.agents >= 5) lines.push('Agents only really compare ' + Math.round(o.q * 100) + '% of the time here, so most of the saving disappears.');
+    if (v.cut > 0 && v.agents >= 5) lines.push('The agent’s cut comes out of shoppers’ pockets, not the stores’.');
+
+    return {
+      readout: 'With ' + v.agents + '% of shoppers using an agent, agent users pay ' + money(o.agentPays) +
+        ' and people on their own pay ' + money(o.alonePays) + ' for a $100 item. ' + lines.join(' '),
+      numbers: [
+        { label: 'Agent users pay', value: o.agentPays, unit: '$', digits: 2 },
+        { label: 'People on their own pay', value: o.alonePays, unit: '$', digits: 2 },
+        { label: 'Store’s profit per sale', value: o.margin, unit: '$', digits: 2 },
+        { label: 'Agent’s cut per sale', value: o.cut, unit: '$', digits: 2 }
+      ],
+      charts: [
+        { type: 'line', title: 'What each shopper pays as agents catch on', note: 'average price of a $100 item',
+          x: { label: 'shoppers using an agent', values: shares.map(function (x) { return x + '%'; }), mark: v.agents / 5, markLabel: 'You are here' },
+          y: { unit: '$', zero: false },
+          series: [
+            { name: 'Agent users', values: curve.map(function (c) { return c.agentPays; }) },
+            { name: 'People on their own', values: curve.map(function (c) { return c.alonePays; }), color: 'var(--note)' }
+          ] },
+        { type: 'stack', title: 'Where an average sale’s money goes', unit: '$',
+          parts: [
+            { name: 'The item itself', value: v.cost, color: 'var(--muted)' },
+            { name: 'Store’s profit', value: o.margin, color: 'var(--olive)' },
+            { name: 'Agent’s cut', value: o.cut, color: 'var(--ember)' }
+          ] },
+        { type: 'hist', title: v.mode === 'split' ? 'Prices a person on their own sees' : 'Prices stores post: random sales', note: 'share of stores at each price',
+          bins: bins, labels: labels, x: { label: 'price' }, color: 'var(--note)' },
+        { type: 'bars', title: 'More stores, and what people on their own pay', unit: '$',
+          bars: [2, 3, 5, 10, 20].map(function (n) {
+            return { name: n + ' stores' + (n === v.stores ? ' (now)' : ''), value: at(v.agents, n).alonePays, color: n === v.stores ? 'var(--ember)' : 'var(--note)' };
+          }) }
+      ]
+    };
+  },
+
+  assumptions: [
+    { label: 'What the item is worth', value: '$100 to every shopper' },
+    { label: 'People on their own', value: 'Visit one store, buy if it’s $100 or less' },
+    { label: 'Agents that compare', value: 'Buy from the cheapest store' },
+    { label: 'Stores', value: 'Pick prices for the most profit, knowing the mix', source: VARIAN }
+  ],
+  limits: [
+    'One item that’s the same everywhere. Brand, delivery speed and reviews don’t matter here; they matter a lot in life.',
+    'Fees added at checkout aren’t modeled. If agents compare sticker prices but not totals, stores can move margin into fees.',
+    'Stores here never coordinate. Repricing bots that learn to keep prices high together would undo much of this.',
+    'Whether stores can spot agents is a switch here. In practice it depends on whether agents identify themselves.'
+  ],
+  sources: [
+    { label: 'AI agents on Black Friday 2026 (Fintech Blueprint)', url: BLUEPRINT.url, note: 'agent share of orders' },
+    { label: 'Magentic Marketplace (Microsoft Research)', url: MAGENTIC.url, note: 'agents’ first-offer bias and manipulation' },
+    { label: 'Varian (1980), A Model of Sales, American Economic Review 70(4), explained', url: VARIAN.url, note: 'the pricing model' }
+  ],
+  credit: 'A toy model by Josh Baltzell, built on Hal Varian’s model of sales. It shows the mechanism, not a forecast.'
+});
+</script>
+</body>
+</html>

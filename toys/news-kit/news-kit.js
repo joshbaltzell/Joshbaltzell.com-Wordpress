@@ -108,6 +108,12 @@
     if (ghost) ghost.series.forEach(function (se, i) {
       svg.appendChild(s('path', { d: path(se.values), class: 'nk-ghost', style: 'stroke:' + (se.color || COLORS[i % COLORS.length]) }));
     });
+    if (c.x.mark != null) {
+      /* A marker at one x position: "you are here". */
+      var mx = X(c.x.mark);
+      svg.appendChild(s('line', { x1: mx, x2: mx, y1: PAD.t, y2: H - PAD.b, class: 'nk-mark' }));
+      if (c.x.markLabel) { var ml = s('text', { x: Math.min(mx + 6, W - PAD.r - 4), y: PAD.t + 10, 'text-anchor': mx > W - 120 ? 'end' : 'start', class: 'nk-label nk-mark-label' }); if (mx > W - 120) ml.setAttribute('x', mx - 6); ml.textContent = c.x.markLabel; svg.appendChild(ml); }
+    }
     c.series.forEach(function (se, i) {
       svg.appendChild(s('path', { d: path(se.values), class: 'nk-line' + (se.dashed ? ' nk-line--dashed' : ''), style: 'stroke:' + (se.color || COLORS[i % COLORS.length]) }));
     });

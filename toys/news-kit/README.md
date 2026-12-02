@@ -62,6 +62,8 @@ NewsKit.toy({
 });
 ```
 
+A line chart's `x` can take `mark: index` and `markLabel: 'You are here'` to draw a marker at one position.
+
 Units: `'%'`, `'$'`, `'×'`, or any word (`'GW'`, `'days'`). Units are only for display; the model works in plain
 numbers.
 
