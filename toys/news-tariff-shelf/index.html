@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much of a tariff reaches the shelf?</title>
+<meta name="description" content="Set a tariff and see how much of it shows up in shelf prices, how fast, and who pays the rest.">
+<link rel="stylesheet" href="../kit/toy.css">
+<link rel="stylesheet" href="../news-kit/news-kit.css">
+</head>
+<body>
+<main id="toy"></main>
+<script src="../news-kit/news-kit.js"></script>
+<script>
+/* Built on the news kit. Everything specific to this story is in this one definition. */
+var NYFED = { label: 'NY Fed, Oct 2026', url: 'https://libertystreeteconomics.newyorkfed.org/2026/10/how-fast-do-tariffs-pass-through-into-consumer-prices/' };
+
+NewsKit.toy({
+  el: '#toy',
+  asOf: '2 Dec 2026',
+  question: 'How much of a tariff reaches the shelf price, and how fast?',
+  hook: 'In October 2026, economists at the New York Fed measured how much of the new tariffs had reached consumer prices. ' +
+        'After a year, about a quarter of the tariff rate. And a third of that came from goods that were never imported. ' +
+        'This follows one $100 item through the chain.',
+
+  inputs: [
+    { id: 'tariff', label: 'Tariff rate', min: 0, max: 60, step: 1, value: 10, unit: '%',
+      help: 'On the imported value, not the shelf price.', choice: true },
+    { id: 'absorb', label: 'Foreign exporters absorb', min: 0, max: 50, step: 1, value: 10, unit: '%',
+      help: 'They cut their own price to keep the sale.', source: NYFED },
+    { id: 'dist', label: 'US costs in the shelf price', min: 20, max: 70, step: 1, value: 50, unit: '%',
+      help: 'Freight, warehousing, wholesale and the store. None of it is tariffed.', source: NYFED },
+    { id: 'imported', label: 'Imported share of the goods', min: 0, max: 100, step: 5, value: 40, unit: '%',
+      help: 'Of what is left once the US costs are taken out.', assumed: true },
+    { id: 'eat', label: 'Retailers absorb', min: 0, max: 100, step: 5, value: 0, unit: '%',
+      help: 'Of the tariff they pay, how much they keep off the price tag.', assumed: true },
+    { id: 'rivals', label: 'Domestic makers follow', min: 0, max: 100, step: 5, value: 50, unit: '%',
+      help: 'US-made rivals raise prices too, as a share of the direct rise.', source: NYFED }
+  ],
+
+  presets: [
+    { label: 'Mostly imported (shoes, toys)', values: { imported: 85, dist: 55 } },
+    { label: 'Retailers hold prices', values: { eat: 50 } },
+    { label: 'Exporters cut deep', values: { absorb: 30 } }
+  ],
+
+  model: function (v, kit) {
+    var price = 100;
+    var goods = price * (1 - v.dist / 100);
+    var importValue = goods * v.imported / 100;
+    var bill = importValue * v.tariff / 100;              // tariff owed on this item
+    var exporters = bill * v.absorb / 100;                 // paid by a lower foreign price
+    var importers = bill - exporters;                      // paid by the US importer
+    var retailers = importers * v.eat / 100;               // kept off the price tag
+    var direct = importers - retailers;                    // passed to the shopper
+    var indirect = direct * v.rivals / 100;                // domestic rivals' price rise
+
+    var months = kit.range(25);
+    var d = months.map(function (t) { return direct * kit.settle(t, 2); });
+    var i = months.map(function (t) { return indirect * kit.phase(t, 9, 1.5); });
+    var total = d.map(function (x, k) { return x + i[k]; });
+    var year = total[12];
+    var ofRate = v.tariff ? year / v.tariff : 0;
+
+    return {
+      readout: v.tariff === 0 ? 'No tariff, no change.' :
+        'A ' + v.tariff + '% tariff adds about ' + kit.fmt(year, '%', 1) + ' to the shelf price after a year, ' +
+        'or ' + Math.round(ofRate * 100) + '% of the tariff rate. ' +
+        (indirect > 0.005 ? Math.round(100 * i[12] / year) + '% of the rise is on goods that were never imported.' : ''),
+      numbers: [
+        { label: 'Shelf price, a year on', value: year, unit: '%', digits: 1 },
+        { label: 'Tariff owed per $100 item', value: bill, unit: '$', digits: 2 },
+        { label: 'Paid by shoppers, incl. domestic rivals', value: direct + indirect, unit: '$', digits: 2 }
+      ],
+      charts: [
+        { type: 'line', title: 'Shelf price change over two years', note: '% of the old price',
+          x: { label: 'months after the tariff', values: months },
+          y: { unit: '%' },
+          series: [
+            { name: 'Total', values: total },
+            { name: 'Imported goods', values: d, color: 'var(--note)' },
+            { name: 'Domestic rivals follow', values: i, color: 'var(--olive)', dashed: true }
+          ] },
+        { type: 'stack', title: 'Who pays the tariff on one $100 item', unit: '$',
+          parts: [
+            { name: 'Foreign exporters', value: exporters, color: 'var(--note)' },
+            { name: 'US importers and retailers', value: retailers, color: 'var(--olive)' },
+            { name: 'Shoppers', value: direct, color: 'var(--ember)' }
+          ] },
+        { type: 'stack', title: 'Where the shopper’s extra money goes', unit: '$',
+          parts: [
+            { name: 'Tariff, to the government', value: direct, color: 'var(--ember)' },
+            { name: 'Higher prices from US makers', value: indirect, color: 'var(--straw)' }
+          ] }
+      ]
+    };
+  },
+
+  assumptions: [
+    { label: 'Item', value: '$100 at the old price' },
+    { label: 'Direct effect timing', value: 'Half by month 2, nearly all by month 6', source: NYFED },
+    { label: 'Domestic rivals timing', value: 'Mostly months 6 to 12', source: NYFED }
+  ],
+  limits: [
+    'Goods only. Services, exchange rates, wages and interest rates are held still.',
+    'One item at a time. Shoppers switching to cheaper goods is not modeled.',
+    'Retailers here pass on dollars, not a percentage markup. Some mark up the tariff too, which raises prices more.'
+  ],
+  sources: [
+    { label: 'How fast do tariffs pass through into consumer prices? (Liberty Street Economics)', url: NYFED.url },
+    { label: 'Amiti, Heise and Weinstein, NY Fed Staff Report 1201', url: 'https://www.newyorkfed.org/research/staff_reports/sr1201.html' }
+  ],
+  credit: 'A toy model by Josh Baltzell, built on the research above. It shows the mechanism, not a forecast.'
+});
+</script>
+</body>
+</html>

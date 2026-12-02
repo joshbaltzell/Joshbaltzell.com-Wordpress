@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The question this toy answers</title>
+<meta name="description" content="One sentence: what you can change and what you'll see.">
+<link rel="stylesheet" href="../kit/toy.css">
+<link rel="stylesheet" href="../news-kit/news-kit.css">
+</head>
+<body>
+<main id="toy"></main>
+<script src="../news-kit/news-kit.js"></script>
+<script>
+/* Copy this folder to news-<topic>/ and fill in the definition. See ../news-kit/README.md. */
+var SOURCE = { label: 'Who, month year', url: 'https://example.com/' };
+
+NewsKit.toy({
+  el: '#toy',
+  asOf: 'D Mon YYYY',
+  question: 'The question this toy answers?',
+  hook: 'What happened and when. What this toy follows.',
+
+  inputs: [
+    { id: 'a', label: 'Something you can change', min: 0, max: 100, step: 1, value: 20, unit: '%', help: 'What it means.', choice: true },
+    { id: 'b', label: 'A real-world number', min: 0, max: 10, step: 0.1, value: 2.5, unit: '×', help: 'What it means.', source: SOURCE },
+    { id: 'c', label: 'A guess', min: 0, max: 1, step: 0.05, value: 0.5, help: 'Why this default.', assumed: true }
+  ],
+  presets: [],
+
+  model: function (v, kit) {
+    var steps = kit.range(13);
+    var line = steps.map(function (t) { return v.a / 100 * v.b * kit.settle(t, 3); });
+    var end = line[line.length - 1];
+    return {
+      readout: 'In plain words: the result is ' + kit.fmt(end, '×', 2) + '.',
+      numbers: [{ label: 'Result after 12 months', value: end, unit: '×', digits: 2 }],
+      charts: [
+        { type: 'line', title: 'Over time', x: { label: 'months', values: steps }, y: { unit: '×' },
+          series: [{ name: 'Result', values: line }] },
+        { type: 'stack', title: 'Split', unit: '×', parts: [{ name: 'Part one', value: end * v.c }, { name: 'Part two', value: end * (1 - v.c) }] }
+      ]
+    };
+  },
+
+  assumptions: [],
+  limits: ['What this leaves out.'],
+  sources: [{ label: 'Title of the source', url: SOURCE.url }],
+  credit: 'A toy model by Josh Baltzell. It shows the mechanism, not a forecast.'
+});
+</script>
+</body>
+</html>
