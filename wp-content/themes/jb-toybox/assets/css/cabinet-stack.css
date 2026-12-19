@@ -108,7 +108,7 @@
 
 @media (min-width: 900px) {
   [data-cabinet] .cabinet-stack {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 8.5rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 10rem);
     column-gap: var(--space-4);
   }
 
@@ -118,10 +118,22 @@
 
   [data-cabinet] .cabinet-stack > .rack {
     grid-column: 1;
+    grid-row: 2;
+  }
+
+  /* "Most read" and the hatch share the column beside the well: the list at the top, the lever at the bottom. */
+  [data-cabinet] .cabinet-stack > .popular {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    position: sticky;
+    top: var(--space-4);
+    margin-top: 0;
   }
 
   [data-cabinet] .cabinet-stack__hatch {
     grid-column: 2;
+    grid-row: 2;
     align-items: stretch;
   }
 
@@ -196,4 +208,37 @@
   [data-cabinet] .cabinet-stack .tilt__knob {
     transition: none;
   }
+}
+
+/* "Most read" (inc/popular.php): a short numbered list. */
+[data-cabinet] .popular {
+  margin-top: var(--space-5);
+  font-size: var(--text-small);
+  line-height: var(--leading-small, 1.35);
+}
+
+[data-cabinet] .popular h2 {
+  margin: 0 0 var(--space-2);
+  color: color-mix(in srgb, var(--cabinet-ink) 78%, var(--cabinet-shell));
+}
+
+[data-cabinet] .popular__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+[data-cabinet] .popular__list li::marker {
+  font-family: var(--font-mono);
+  color: color-mix(in srgb, var(--cabinet-ink) 70%, var(--cabinet-shell));
+}
+
+[data-cabinet] .popular__list .link {
+  color: var(--cabinet-ink);
+}
+
+[data-cabinet] .popular__kind {
+  display: block;
+  color: color-mix(in srgb, var(--cabinet-ink) 65%, var(--cabinet-shell));
 }

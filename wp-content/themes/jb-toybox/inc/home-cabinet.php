@@ -46,7 +46,7 @@ function jb_home_headlines() {
 		__( 'People ask me how things work. I like finding out.', 'jb-toybox' ),
 		__( 'I build things, lift things, and take pictures of things.', 'jb-toybox' ),
 		__( 'I\'ve been building for the web since 1999, and it still surprises me.', 'jb-toybox' ),
-		__( 'A personal blog about complicated problems, by someone who owes you an email.', 'jb-toybox' ),
+		__( 'A personal blog about complicated problems, and the small things I build to figure them out.', 'jb-toybox' ),
 	);
 	return array_values( array_filter( array_map( 'trim', $lines ), 'strlen' ) );
 }

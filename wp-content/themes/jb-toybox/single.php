@@ -24,6 +24,7 @@ while ( have_posts() ) :
 				__( 'Kind', 'jb-toybox' )     => array( 'value' => jb_toy_type_link( $jb_kind, get_post_meta( $jb_id, 'toy_type', true ) ) ),
 				__( 'Version', 'jb-toybox' )  => array( 'value' => esc_html( get_post_meta( $jb_id, 'toy_version', true ) ), 'mono' => true ),
 				__( 'Released', 'jb-toybox' ) => array( 'value' => jb_time(), 'mono' => true ),
+				__( 'Updated', 'jb-toybox' )  => array( 'value' => jb_toy_updated( $jb_id ), 'mono' => true ),
 				__( 'Plays on', 'jb-toybox' ) => array( 'value' => esc_html( get_post_meta( $jb_id, 'toy_plays_on', true ) ) ),
 				__( 'Controls', 'jb-toybox' ) => array( 'value' => jb_keys( get_post_meta( $jb_id, 'toy_controls', true ) ) ),
 				__( 'Started from', 'jb-toybox' ) => $jb_credit,
@@ -111,6 +112,7 @@ while ( have_posts() ) :
 			?>
 		<footer class="post-foot">
 			<?php
+			jb_post_bio();
 			jb_more();
 			if ( 'toy' !== $jb_kind['kind'] && ( comments_open() || get_comments_number() ) ) {
 				comments_template();

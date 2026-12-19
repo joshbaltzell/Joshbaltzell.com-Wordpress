@@ -356,3 +356,14 @@ a.kind{padding-block:var(--space-1);margin-block:calc(-1 * var(--space-1))}
 @keyframes jb-hat-wobble{0%{transform:rotate(-14deg)}30%{transform:rotate(8deg) translateY(-3px)}60%{transform:rotate(-20deg)}100%{transform:rotate(-14deg)}}
 @keyframes jb-hat-tip{0%{transform:rotate(-14deg)}35%{transform:translateY(-14px) rotate(-40deg)}70%{transform:translateY(-6px) rotate(10deg)}100%{transform:rotate(-14deg)}}
 @keyframes jb-now{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.4);opacity:0}}
+
+/* ───────── Reading extras (inc/reading.php, footer Sound) ─────────
+   A "#" after each h2 and h3 in a post, shown on hover and focus; the bio under a post; the footer's Sound switch. */
+.heading-link{margin-left:var(--space-2);color:var(--ink-muted);text-decoration:none;font-weight:var(--weight-regular);opacity:0;transition:opacity var(--dur-quick,.15s) var(--ease-out)}
+h2:hover>.heading-link,h3:hover>.heading-link,.heading-link:focus-visible{opacity:1}
+.heading-link:hover{color:var(--ink)}
+:is(h2,h3)[id]{scroll-margin-top:var(--space-8)}
+@media (hover:none){.heading-link{opacity:.5}}
+.post-bio{margin-block:var(--space-8) var(--space-6);padding-top:var(--space-4);border-top:var(--outline-hair) solid var(--line);color:var(--ink-muted);font-size:var(--text-small);line-height:var(--leading-small)}
+.post-bio p{margin:0;max-width:60ch}
+.site-footer__sound{padding:var(--space-1) 0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:.2em}

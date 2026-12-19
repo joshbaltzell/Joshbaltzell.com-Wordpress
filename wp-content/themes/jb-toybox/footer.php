@@ -28,6 +28,7 @@
 				<li><?php echo jb_social_link( $jb_link ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in jb_social_link(). ?></li>
 				<?php endforeach; ?>
 				<li><a class="link" href="<?php echo esc_url( get_feed_link() ); ?>"><?php esc_html_e( 'RSS', 'jb-toybox' ); ?></a></li>
+				<li hidden data-site-sound-item><button class="link site-footer__sound" type="button" data-site-sound aria-pressed="true"><?php esc_html_e( 'Sound on', 'jb-toybox' ); ?></button></li>
 			</ul>
 			<p class="site-footer__meta t-readout"><?php bloginfo( 'name' ); ?> &middot; <?php echo esc_html( wp_date( 'Y' ) ); ?> &middot; <?php esc_html_e( 'Set in Bricolage Grotesque, Atkinson Hyperlegible Next and JetBrains Mono', 'jb-toybox' ); ?></p>
 		</div>

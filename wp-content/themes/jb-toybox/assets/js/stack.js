@@ -142,7 +142,9 @@
     }
     function clack() { tone(function (a, t) { var o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(260, t + .05); g.gain.setValueAtTime(.025, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .08); }); }
     function syncSound() { if (soundBtn) { soundBtn.hidden = false; soundBtn.setAttribute('aria-pressed', String(soundOn)); soundBtn.textContent = soundOn ? 'Sound on' : 'Sound off'; } }
-    if (soundBtn) soundBtn.addEventListener('click', function () { soundOn = !soundOn; try { localStorage.setItem('jb-sound', soundOn ? 'on' : 'off'); } catch (e) {} if (soundOn) { arm(); clack(); } syncSound(); });
+    if (soundBtn) soundBtn.addEventListener('click', function () { soundOn = !soundOn; try { localStorage.setItem('jb-sound', soundOn ? 'on' : 'off'); } catch (e) {} if (soundOn) { arm(); clack(); } syncSound(); window.dispatchEvent(new CustomEvent('jb-sound', { detail: soundOn })); });
+    /* play: the footer's Sound switch says the same thing; follow it (it fires jb-sound with true or false) */
+    window.addEventListener('jb-sound', function (e) { if (e.detail === soundOn) return; soundOn = !!e.detail; if (soundOn && touched && !audio) arm(); syncSound(); });
     /* touching the pile, or any of its controls, is what lets it make sound */
     rack.addEventListener('pointerdown', arm, true);
     if (scope.addEventListener) scope.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rack__bar button, [data-cabinet-controls] button, [data-stack-more], .rack__machine, .lever-dock')) arm(); }, true);

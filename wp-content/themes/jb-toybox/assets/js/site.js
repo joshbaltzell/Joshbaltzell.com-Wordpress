@@ -261,3 +261,38 @@
     });
   });
 })();
+
+/* Sound in the footer: one switch for the whole site, kept in localStorage as jb-sound (the pile's own Sound button
+   uses the same key; each says so to the other with a jb-sound event). Hidden without script, where nothing plays. */
+(function () {
+  'use strict';
+  var btn = document.querySelector('[data-site-sound]');
+  if (!btn) return;
+  var on = true;
+  try { on = localStorage.getItem('jb-sound') !== 'off'; } catch (e) {}
+  function show() { btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? 'Sound on' : 'Sound off'; }
+  btn.closest('[data-site-sound-item]').hidden = false;
+  show();
+  btn.addEventListener('click', function () {
+    on = !on;
+    try { localStorage.setItem('jb-sound', on ? 'on' : 'off'); } catch (e) {}
+    show();
+    window.dispatchEvent(new CustomEvent('jb-sound', { detail: on }));
+  });
+  window.addEventListener('jb-sound', function (e) { if (e.detail !== on) { on = !!e.detail; show(); } });
+})();
+
+/* Most read: a post page counts one visit per browser (inc/popular.php). Never for someone logged in, and never
+   again from the same browser. */
+(function () {
+  'use strict';
+  var b = document.body, m = /(?:^|\s)postid-(\d+)(?:\s|$)/.exec(b.className);
+  var api = document.querySelector('link[rel="https://api.w.org/"]');
+  if (!m || !api || !b.classList.contains('single-post') || b.classList.contains('logged-in')) return;
+  var key = 'jb-seen-' + m[1];
+  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (e) { return; }
+  var url = api.href.replace(/\/?$/, '/') + 'jb/v1/seen/' + m[1];
+  setTimeout(function () { // a visit, not a bounce through
+    if (navigator.sendBeacon) navigator.sendBeacon(url); else fetch(url, { method: 'POST', keepalive: true });
+  }, 4000);
+})();

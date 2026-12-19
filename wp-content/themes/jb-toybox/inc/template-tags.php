@@ -317,6 +317,7 @@ function jb_stack( $posts, $args = array() ) {
 	</div>
 </section>
 <?php if ( $cabinet ) : ?>
+	<?php jb_popular_list(); // beside the well on a wide screen, under it on a narrow one ?>
 	<div class="cabinet-stack__hatch" hidden data-cabinet-hatch>
 		<button class="lever" type="button" data-stack-more><span class="lever__slot" aria-hidden="true"><span class="lever__arm"></span></span><span class="lever__label" data-cabinet-more-label></span></button>
 	</div>

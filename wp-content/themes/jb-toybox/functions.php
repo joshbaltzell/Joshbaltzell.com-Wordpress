@@ -16,6 +16,8 @@ require get_theme_file_path( 'inc/social.php' );
 require get_theme_file_path( 'inc/analytics.php' );
 require get_theme_file_path( 'inc/home-cabinet.php' );
 require get_theme_file_path( 'inc/share.php' );
+require get_theme_file_path( 'inc/reading.php' );
+require get_theme_file_path( 'inc/popular.php' );
 
 /**
  * Theme supports and image sizes.

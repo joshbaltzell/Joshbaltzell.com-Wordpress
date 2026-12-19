@@ -336,6 +336,10 @@ function jb_toys_handle_upload() {
 		$post = get_page_by_path( $slug, OBJECT, 'post' );
 		if ( $post ) {
 			update_post_meta( $post->ID, 'toy_play_url', '/play/' . sanitize_title( $slug ) . '/' ); // a path, so it survives a push to another domain
+			if ( $version > 1 ) { // a new version of something already out: the post says it was updated, and which version
+				update_post_meta( $post->ID, 'toy_updated', current_time( 'Y-m-d' ) );
+				update_post_meta( $post->ID, 'toy_version', (string) $version );
+			}
 			/* translators: %s: post title. */
 			$text .= ' ' . sprintf( __( 'It is now the Play link of "%s".', 'jb-toybox' ), get_the_title( $post ) );
 		} else {
