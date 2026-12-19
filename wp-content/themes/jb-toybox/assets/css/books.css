@@ -2,13 +2,13 @@
    coloured edge for the shelf. Shelf view stands every book up as a spine on wooden shelves: thickness from its
    page count, a series standing together over a label on the shelf edge. Clicking a book opens it in a dialog. */
 .books{--row:21rem;--board:1rem;width:100%;max-width:calc(var(--page) + 2 * var(--gutter));margin:var(--space-6) auto var(--space-12);padding-inline:var(--gutter)}
-:is(.books,.book-open) [data-part="night"],.book-open[data-part="night"]{--c:var(--part-night);--on:var(--on-night)}
-:is(.books,.book-open) [data-part="ember"],.book-open[data-part="ember"]{--c:var(--part-ember);--on:var(--on-ember)}
-:is(.books,.book-open) [data-part="straw"],.book-open[data-part="straw"]{--c:var(--part-straw);--on:var(--on-straw)}
-:is(.books,.book-open) [data-part="slate"],.book-open[data-part="slate"]{--c:var(--part-slate);--on:var(--on-slate)}
-:is(.books,.book-open) [data-part="olive"],.book-open[data-part="olive"]{--c:var(--part-olive);--on:var(--on-olive)}
-:is(.books,.book-open) [data-part="moss"],.book-open[data-part="moss"]{--c:var(--part-moss);--on:var(--on-moss)}
-:is(.books,.book-open) [data-part="paper"],.book-open[data-part="paper"]{--c:var(--part-paper);--on:var(--on-paper)}
+:is(.books,.book-open) [data-part="night"],.book-open[data-part="night"]{--c:var(--part-night);--on:var(--on-night);--shelf:var(--part-night)}
+:is(.books,.book-open) [data-part="ember"],.book-open[data-part="ember"]{--c:var(--part-ember);--on:var(--on-ember);--shelf:var(--part-ember)}
+:is(.books,.book-open) [data-part="straw"],.book-open[data-part="straw"]{--c:var(--part-straw);--on:var(--on-straw);--shelf:var(--part-straw)}
+:is(.books,.book-open) [data-part="slate"],.book-open[data-part="slate"]{--c:var(--part-slate);--on:var(--on-slate);--shelf:var(--part-slate)}
+:is(.books,.book-open) [data-part="olive"],.book-open[data-part="olive"]{--c:var(--part-olive);--on:var(--on-olive);--shelf:var(--part-olive)}
+:is(.books,.book-open) [data-part="moss"],.book-open[data-part="moss"]{--c:var(--part-moss);--on:var(--on-moss);--shelf:var(--part-moss)}
+:is(.books,.book-open) [data-part="paper"],.book-open[data-part="paper"]{--c:var(--part-paper);--on:var(--on-paper);--shelf:var(--part-paper)}
 
 .books__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3) var(--space-6);margin-bottom:var(--space-3)}
 .books__chips .topic{gap:var(--space-1);cursor:pointer}
@@ -59,6 +59,16 @@
 .books--shelf .book:hover .book__link,.books--shelf .book:focus-within .book__link{translate:0 calc(-1 * var(--space-3));rotate:0deg}
 .books--shelf .book__link:focus-visible{outline:var(--outline-part) solid var(--accent);outline-offset:2px}
 @media (max-width:599px){.books{--row:16rem;--board:.85rem}.books--shelf .books__list{padding:0 var(--space-2)}.books--shelf .book__title{font-size:.85rem}.books--shelf .book__author{font-size:.62rem}}
+
+/* The library label on each spine (shelf view): a call number, the shelf's code over the first letters of the
+   author's surname, under a band in the shelf's colour, which the chips above use too. */
+.book__call{display:none}
+.books--shelf .book__call{position:absolute;left:3px;right:3px;bottom:var(--space-2);writing-mode:horizontal-tb;display:grid;justify-items:center;padding:1px 0 2px;
+  border:var(--outline-hair) solid rgb(0 0 0 / .4);border-top:4px solid var(--shelf,var(--ink));border-radius:2px;background:var(--part-paper);color:var(--on-paper);
+  font-family:var(--font-mono);font-size:.58rem;font-weight:var(--weight-bold);line-height:1.2;letter-spacing:.03em;box-shadow:0 1px 0 rgb(0 0 0 / .2)}
+.books--shelf .book.no-num .book__num{display:none}
+.books--shelf .book__link:has(.book__call){padding-bottom:calc(var(--space-2) + 2.3rem + 4px)}
+.books--shelf .book__call + .book__num{bottom:calc(var(--space-2) + 2.3rem)}
 
 /* ---- the open book (books.js) ----
    A two-page spread with a cover over its right half. Closed (no .is-open) the left half is clipped away and the

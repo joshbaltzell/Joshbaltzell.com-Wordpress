@@ -21,12 +21,12 @@
  */
 function jb_book_shelves() {
 	return array(
-		'sci-fi'   => array( 'label' => __( 'Sci-fi', 'jb-toybox' ), 'part' => 'night' ),
-		'fiction'  => array( 'label' => __( 'Fiction', 'jb-toybox' ), 'part' => 'ember' ),
-		'memoir'   => array( 'label' => __( 'Memoir and humor', 'jb-toybox' ), 'part' => 'straw' ),
-		'lives'    => array( 'label' => __( 'Lives and history', 'jb-toybox' ), 'part' => 'slate' ),
-		'ideas'    => array( 'label' => __( 'Science and ideas', 'jb-toybox' ), 'part' => 'olive' ),
-		'business' => array( 'label' => __( 'Work and money', 'jb-toybox' ), 'part' => 'moss' ),
+		'sci-fi'   => array( 'label' => __( 'Sci-fi', 'jb-toybox' ), 'part' => 'night', 'code' => 'SF' ),
+		'fiction'  => array( 'label' => __( 'Fiction', 'jb-toybox' ), 'part' => 'ember', 'code' => 'FIC' ),
+		'memoir'   => array( 'label' => __( 'Memoir and humor', 'jb-toybox' ), 'part' => 'straw', 'code' => 'MEM' ),
+		'lives'    => array( 'label' => __( 'Lives and history', 'jb-toybox' ), 'part' => 'slate', 'code' => 'BIO' ),
+		'ideas'    => array( 'label' => __( 'Science and ideas', 'jb-toybox' ), 'part' => 'olive', 'code' => 'SCI' ),
+		'business' => array( 'label' => __( 'Work and money', 'jb-toybox' ), 'part' => 'moss', 'code' => 'BUS' ),
 	);
 }
 
@@ -194,6 +194,7 @@ function jb_books_from_rows( $rows, $prior = array() ) {
 			'pages'  => $pages ? $pages : ( $old['pages'] ?? 0 ),
 			'year'   => $year ? $year : ( $old['year'] ?? 0 ),
 			'cover'  => (int) $col( $row, 'cover' ) ? (int) $col( $row, 'cover' ) : ( $old['cover'] ?? 0 ),
+			'spine'  => jb_book_spine( $col( $row, 'spine' ) ) ? jb_book_spine( $col( $row, 'spine' ) ) : ( $old['spine'] ?? '' ),
 		);
 	}
 	if ( ! $books ) {
@@ -278,7 +279,7 @@ function jb_book_cover_url( $id ) {
  * @return array
  */
 function jb_book_defaults( $book ) {
-	return wp_parse_args( $book, array( 'title' => '', 'author' => '', 'link' => '', 'asin' => '', 'order' => 0, 'shelf' => '', 'note' => '', 'summary' => '', 'series' => '', 'num' => 0, 'pages' => 0, 'year' => 0, 'cover' => 0 ) );
+	return wp_parse_args( $book, array( 'title' => '', 'author' => '', 'link' => '', 'asin' => '', 'order' => 0, 'shelf' => '', 'note' => '', 'summary' => '', 'series' => '', 'num' => 0, 'pages' => 0, 'year' => 0, 'cover' => 0, 'spine' => '' ) );
 }
 
 /* ───────── Pages → Book list ───────── */
@@ -332,6 +333,7 @@ function jb_books_admin_post() {
 			$data['books'][ $i ]['pages']  = max( 0, (int) ( $posted[ $i ]['pages'] ?? 0 ) );
 			$data['books'][ $i ]['year']   = max( 0, (int) ( $posted[ $i ]['year'] ?? 0 ) );
 			$data['books'][ $i ]['cover']  = max( 0, (int) ( $posted[ $i ]['cover'] ?? 0 ) );
+			$data['books'][ $i ]['spine']  = jb_book_spine( wp_unslash( $posted[ $i ]['spine'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		}
 		$data['tag'] = preg_replace( '/[^A-Za-z0-9_-]/', '', wp_unslash( $_POST['jb_books_tag'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$msg         = 'ok:' . __( 'Saved.', 'jb-toybox' );
@@ -393,7 +395,7 @@ function jb_books_admin() {
 			</h2>
 			<p class="description"><?php esc_html_e( 'Series and book number group books together on the page. Pages set how thick a spine is. Pages and years came from Open Library; fix any that look wrong. The note shows inside the open book; leave a blank line between paragraphs.', 'jb-toybox' ); ?></p>
 			<table class="widefat striped">
-				<thead><tr><th><?php esc_html_e( 'Book', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Series', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Book #', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Pages', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Year', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Cover #', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'What it\'s about', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'Your note (optional)', 'jb-toybox' ); ?></th></tr></thead>
+				<thead><tr><th><?php esc_html_e( 'Book', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Series', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Book #', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Pages', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Year', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Cover #', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Spine and lettering', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'What it\'s about', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'Your note (optional)', 'jb-toybox' ); ?></th></tr></thead>
 				<tbody>
 				<?php
 				foreach ( $data['books'] as $i => $book ) :
@@ -413,6 +415,7 @@ function jb_books_admin() {
 						<td><input name="<?php echo esc_attr( $n ); ?>[pages]" value="<?php echo $book['pages'] ? (int) $book['pages'] : ''; ?>" size="4" inputmode="numeric"></td>
 						<td><input name="<?php echo esc_attr( $n ); ?>[year]" value="<?php echo $book['year'] ? (int) $book['year'] : ''; ?>" size="4" inputmode="numeric"></td>
 						<td><input name="<?php echo esc_attr( $n ); ?>[cover]" value="<?php echo $book['cover'] ? (int) $book['cover'] : ''; ?>" size="8" inputmode="numeric"><?php if ( $book['cover'] ) : ?><br><a href="<?php echo esc_url( jb_book_cover_url( $book['cover'] ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'see it', 'jb-toybox' ); ?></a><?php endif; ?></td>
+						<td><input name="<?php echo esc_attr( $n ); ?>[spine]" value="<?php echo esc_attr( $book['spine'] ); ?>" size="15" placeholder="#7a1f12 #f4a640"><?php if ( $book['spine'] ) : ?><br><span style="display:inline-block;padding:0 .4em;background:<?php echo esc_attr( strtok( $book['spine'], ' ' ) ); ?>;color:<?php echo esc_attr( substr( $book['spine'], 8 ) ); ?>">Aa</span><?php endif; ?></td>
 						<td><textarea name="<?php echo esc_attr( $n ); ?>[summary]" rows="3" class="large-text"><?php echo esc_textarea( $book['summary'] ); ?></textarea></td>
 						<td><textarea name="<?php echo esc_attr( $n ); ?>[note]" rows="<?php echo $book['note'] ? 4 : 1; ?>" class="large-text"><?php echo esc_textarea( $book['note'] ); ?></textarea></td>
 					</tr>
@@ -501,10 +504,13 @@ function jb_books_shelf() {
 				$short = trim( preg_replace( '/\s*\(.*\)$/', '', $book['title'] ) );
 			}
 			?>
-		<li class="book" data-shelf="<?php echo esc_attr( $book['shelf'] ); ?>" data-part="<?php echo esc_attr( $shelf ? $shelf['part'] : 'paper' ); ?>" data-order="<?php echo (int) $book['order']; ?>" data-year="<?php echo (int) $book['year']; ?>" data-pages="<?php echo (int) $book['pages']; ?>" data-series="<?php echo esc_attr( $book['series'] ); ?>" data-num="<?php echo esc_attr( (string) $book['num'] ); ?>"<?php echo $book['cover'] ? ' data-cover="' . esc_url( jb_book_cover_url( $book['cover'] ) ) . '"' : ''; ?> data-title="<?php echo esc_attr( preg_replace( '/^(the|a|an)\s+/i', '', $book['title'] ) ); ?>" data-author="<?php echo esc_attr( jb_book_surname( $book['author'] ) ); ?>" data-h="<?php echo esc_attr( ( 84 + $hash % 17 ) / 100 ); ?>" style="--h:<?php echo esc_attr( 84 + $hash % 17 ); ?>%;--w:<?php echo esc_attr( round( $width, 2 ) ); ?>rem">
+		<li class="book" data-shelf="<?php echo esc_attr( $book['shelf'] ); ?>" data-part="<?php echo esc_attr( $shelf ? $shelf['part'] : 'paper' ); ?>" data-order="<?php echo (int) $book['order']; ?>" data-year="<?php echo (int) $book['year']; ?>" data-pages="<?php echo (int) $book['pages']; ?>" data-series="<?php echo esc_attr( $book['series'] ); ?>" data-num="<?php echo esc_attr( (string) $book['num'] ); ?>"<?php echo $book['cover'] ? ' data-cover="' . esc_url( jb_book_cover_url( $book['cover'] ) ) . '"' : ''; ?> data-title="<?php echo esc_attr( preg_replace( '/^(the|a|an)\s+/i', '', $book['title'] ) ); ?>" data-author="<?php echo esc_attr( jb_book_surname( $book['author'] ) ); ?>" data-h="<?php echo esc_attr( ( 84 + $hash % 17 ) / 100 ); ?>" style="--h:<?php echo esc_attr( 84 + $hash % 17 ); ?>%;--w:<?php echo esc_attr( round( $width, 2 ) ); ?>rem<?php echo $book['spine'] ? esc_attr( ';--c:' . strtok( $book['spine'], ' ' ) . ';--on:' . substr( $book['spine'], 8 ) ) : ''; ?>">
 			<a class="book__link" href="<?php echo esc_url( jb_book_url( $book, '' ) ); ?>" target="_blank" rel="noopener">
 				<span class="book__title"><?php echo esc_html( $short ); ?></span>
 				<span class="book__author"><?php echo esc_html( $book['author'] ); ?></span>
+				<?php if ( $shelf ) : ?>
+				<span class="book__call" aria-hidden="true"><span><?php echo esc_html( $shelf['code'] ); ?></span><span><?php echo esc_html( jb_book_cutter( $book['author'] ) ); ?></span></span>
+				<?php endif; ?>
 				<?php if ( $book['series'] ) : ?>
 				<span class="book__num"><?php echo esc_html( $book['series'] . ( $book['num'] && floor( $book['num'] ) == $book['num'] ? ' · ' . (int) $book['num'] : '' ) ); // phpcs:ignore Universal.Operators.StrictComparisons ?></span>
 				<?php endif; ?>
@@ -558,6 +564,27 @@ function jb_books_shelf() {
  * The name to sort an author by: the last word, unless the name ends in Jr. or similar.
  *
  * @param string $author Author as written.
+ * @return string
+ */
+function jb_book_cutter( $author ) {
+	$parts = preg_split( '/\s+/', trim( preg_replace( '/,?\s+(jr\.?|sr\.?|ii|iii|iv)$/i', '', $author ) ) );
+	return strtoupper( substr( preg_replace( '/[^a-z]/i', '', (string) end( $parts ) ), 0, 3 ) );
+}
+
+/**
+ * A spine's two colours, "#rrggbb #rrggbb" (the spine, then its lettering), or '' if not that.
+ *
+ * @param string $value Entered value.
+ * @return string
+ */
+function jb_book_spine( $value ) {
+	return preg_match( '/^\s*(#[0-9a-f]{6})[\s,]+(#[0-9a-f]{6})\s*$/i', (string) $value, $m ) ? strtolower( $m[1] . ' ' . $m[2] ) : '';
+}
+
+/**
+ * The surname sort key.
+ *
+ * @param string $author Author.
  * @return string
  */
 function jb_book_surname( $author ) {

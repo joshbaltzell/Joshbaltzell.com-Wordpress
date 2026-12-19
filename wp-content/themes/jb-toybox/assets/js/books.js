@@ -144,6 +144,7 @@
       'px;transform-origin:50% 50% ' + (-D / 2) + 'px';
     var sp = document.createElement('div');
     sp.className = 'book book-open__boxspine'; sp.dataset.part = b.dataset.part;
+    sp.setAttribute('style', b.getAttribute('style') || ''); // the spine's own colours, if it has them
     sp.style.setProperty('--h', h + 'px'); sp.style.setProperty('--w', w + 'px');
     var copy = from.cloneNode(true); copy.removeAttribute('href'); copy.tabIndex = -1; copy.style.visibility = '';
     sp.appendChild(copy);
@@ -340,9 +341,12 @@
       b.style.setProperty('--w', b.dataset.w0);
       var a = b.querySelector('.book__link'), t = b.querySelector('.book__title'), au = b.querySelector('.book__author'), num = b.querySelector('.book__num');
       var cs = getComputedStyle(a), tcs = getComputedStyle(t), acs = getComputedStyle(au);
-      var padB = parseFloat(cs.paddingTop) * 2 + (num ? textWidth(num.textContent, num) + 10 : 0) + 8, padI = parseFloat(cs.paddingLeft) * 2 + 4;
+      var padB = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + (num ? textWidth(num.textContent, num) + 10 : 0) + 8, padI = parseFloat(cs.paddingLeft) * 2 + 4;
       var tw = textWidth(t.textContent, t), aw = textWidth(au.textContent, au);
       var tLine = parseFloat(tcs.lineHeight) || 18, aLine = parseFloat(acs.lineHeight) || 12, gap = parseFloat(cs.rowGap) || 4;
+      // Short shelves (phones): if the series line won't fit as well, leave it off; the shelf label names the series.
+      b.classList.remove('no-num');
+      if (num && Math.max(tw, aw) + padB > maxH) { b.classList.add('no-num'); padB -= textWidth(num.textContent, num) + 10; }
       var need = Math.max(tw, aw) + padB, base = row * (+b.dataset.h || .9), lines = need > maxH && tw + padB > maxH ? 2 : 1;
       b.dataset.hNow = Math.min(maxH, Math.max(base, need));
       var fit = lines * tLine + gap + aLine + padI;
