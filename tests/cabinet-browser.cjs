@@ -76,33 +76,3 @@ test('PageDown during the final hatch pull leaves keyboard focus on the lever', 
     await page.close();
   }
 });
-
-test('switching to reduced motion during a draw awards one prize and preserves focus', async () => {
-  const page = await browser.newPage({ viewport: { width: 320, height: 844 }, reducedMotion: 'no-preference' });
-  try {
-    await page.goto(home);
-    const button = page.locator('[data-draw-button]');
-    const catalog = await page.locator('[data-draw-catalog]').evaluate(el => JSON.parse(el.textContent));
-    assert.ok(catalog.length > 1, 'fixture needs more than one public prize');
-    await button.focus();
-    await button.press('Enter');
-    assert.equal(await button.getAttribute('aria-disabled'), 'true');
-    await button.evaluate(el => el.click());
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForFunction(() => document.querySelector('[data-draw-button]').getAttribute('aria-disabled') !== 'true');
-
-    const firstCycle = [];
-    const tray = page.locator('.cabinet-draw__tray');
-    const trayHeights = [];
-    for (let i = 0; i < catalog.length; i++) {
-      if (i) await button.press('Space');
-      firstCycle.push(await page.locator('[data-draw-link]').getAttribute('href'));
-      trayHeights.push((await tray.boundingBox()).height);
-    }
-    assert.deepEqual(firstCycle.sort(), catalog.map(entry => entry.url).sort());
-    assert.ok(Math.max(...trayHeights) - Math.min(...trayHeights) <= 1, 'drawing a long title must leave the collection in place');
-    assert.ok(await button.evaluate(el => document.activeElement === el));
-  } finally {
-    await page.close();
-  }
-});

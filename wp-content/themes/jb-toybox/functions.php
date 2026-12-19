@@ -15,7 +15,6 @@ require get_theme_file_path( 'inc/template-tags.php' );
 require get_theme_file_path( 'inc/social.php' );
 require get_theme_file_path( 'inc/analytics.php' );
 require get_theme_file_path( 'inc/home-cabinet.php' );
-require get_theme_file_path( 'inc/cabinet-draw.php' );
 require get_theme_file_path( 'inc/share.php' );
 
 /**
@@ -71,12 +70,12 @@ function jb_toybox_enqueue_assets() {
 	wp_enqueue_script( 'jb-site', get_theme_file_uri( 'assets/js/site.js' ), array(), filemtime( $site ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 
 	if ( is_front_page() ) {
-		foreach ( array( 'cabinet', 'cabinet-draw', 'cabinet-stack' ) as $name ) {
+		foreach ( array( 'cabinet', 'cabinet-stack' ) as $name ) {
 			$file = "assets/css/$name.css";
 			wp_enqueue_style( "jb-$name", get_theme_file_uri( $file ), $previous, filemtime( get_theme_file_path( $file ) ) );
 			$previous = array( "jb-$name" );
 		}
-		foreach ( array( 'cabinet-stories', 'cabinet-draw' ) as $name ) {
+		foreach ( array( 'cabinet-stories', 'home-hero' ) as $name ) {
 			$file = "assets/js/$name.js";
 			wp_enqueue_script( "jb-$name", get_theme_file_uri( $file ), array(), filemtime( get_theme_file_path( $file ) ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		}

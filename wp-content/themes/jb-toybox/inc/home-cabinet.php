@@ -1,6 +1,6 @@
 <?php
 /**
- * Featured toy and editorial details for the homepage cabinet.
+ * The home page's opening (headlines and featured blocks) and the cabinet's making-of notes.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -33,46 +33,105 @@ function jb_cabinet_play_url( $post ) {
 }
 
 /**
- * All public posts for the surprise draw, including older items outside the well.
+ * The headlines that take turns under "Hi, I'm Josh Baltzell." One a visit, picked in the browser so a cached page
+ * still varies; the next one is a click away. Set in Settings → General, one per line. Empty means these.
  *
- * @return array[] Post ID, title, destination, action and slug.
+ * @return string[]
  */
-function jb_cabinet_catalog() {
-	$posts = get_posts(
-		array(
-			'post_type'              => 'post',
-			'post_status'            => 'publish',
-			'has_password'           => false,
-			'posts_per_page'         => -1,
-			'update_post_term_cache' => true,
-			'update_post_meta_cache' => true,
-		)
+function jb_home_headlines() {
+	$saved = trim( (string) get_option( 'jb_home_headlines', '' ) );
+	$lines = '' !== $saved ? preg_split( '/\R+/', $saved ) : array(
+		__( 'I like complicated problems. Some of them like me back.', 'jb-toybox' ),
+		__( 'I take things apart to see how they work. Most go back together.', 'jb-toybox' ),
+		__( 'People ask me how things work. I like finding out.', 'jb-toybox' ),
+		__( 'I build things, lift things, and take pictures of things.', 'jb-toybox' ),
+		__( 'I\'ve been building for the web since 1999, and it still surprises me.', 'jb-toybox' ),
+		__( 'A personal blog about complicated problems, by someone who owes you an email.', 'jb-toybox' ),
 	);
-
-	$entries = array();
-	foreach ( $posts as $post ) {
-		$play  = jb_cabinet_play_url( $post );
-		$title = trim( html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
-		$entries[] = array(
-			'id'     => (int) $post->ID,
-			'title'  => '' !== $title ? $title : __( 'Untitled', 'jb-toybox' ),
-			'url'    => $play ? $play : get_permalink( $post ),
-			'action' => $play ? 'Play' : 'Read',
-			'slug'   => $post->post_name,
-		);
-	}
-	return $entries;
+	return array_values( array_filter( array_map( 'trim', $lines ), 'strlen' ) );
 }
 
 /**
- * The featured game, if the matching post is public.
+ * The posts the home page features, top right: every public post with "Feature on the home page" ticked in its
+ * Post details, newest first. With none ticked, the newest toy stands in, so the spot is never empty.
  *
- * @return WP_Post|null
+ * @return WP_Post[]
  */
-function jb_cabinet_feature() {
-	$post = get_page_by_path( 'beat-drop', OBJECT, 'post' );
-	return $post && 'post' === $post->post_type && 'publish' === $post->post_status && '' === $post->post_password ? $post : null;
+function jb_home_features() {
+	$args  = array(
+		'post_type'      => 'post',
+		'post_status'    => 'publish',
+		'has_password'   => false,
+		'posts_per_page' => 12,
+		'no_found_rows'  => true,
+	);
+	$posts = get_posts( $args + array( 'meta_key' => 'home_feature', 'meta_value' => 'yes' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery -- a handful of posts.
+	if ( ! $posts ) {
+		$posts = get_posts( array_merge( $args, array( 'posts_per_page' => 1, 'category_name' => 'toys' ) ) );
+	}
+	return $posts;
 }
+
+/**
+ * How the featured spot picks: "random" (one at random each visit) or "newest" (the newest ticked post).
+ *
+ * @return string
+ */
+function jb_home_feature_mode() {
+	return 'newest' === get_option( 'jb_home_feature_mode', 'random' ) ? 'newest' : 'random';
+}
+
+/**
+ * The two home page settings on Settings → General.
+ */
+function jb_home_settings() {
+	register_setting(
+		'general',
+		'jb_home_headlines',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_textarea_field',
+			'default'           => '',
+		)
+	);
+	add_settings_field(
+		'jb_home_headlines',
+		__( 'Home page headlines', 'jb-toybox' ),
+		function () {
+			printf(
+				'<textarea class="large-text" rows="7" name="jb_home_headlines" id="jb_home_headlines" placeholder="%2$s">%1$s</textarea><p class="description">%3$s</p>',
+				esc_textarea( get_option( 'jb_home_headlines', '' ) ),
+				esc_attr( implode( "\n", jb_home_headlines() ) ),
+				esc_html__( 'One per line. Each visit shows one at random under "Hi, I\'m Josh Baltzell." Leave empty for the built-in set shown in grey.', 'jb-toybox' )
+			);
+		},
+		'general'
+	);
+	register_setting(
+		'general',
+		'jb_home_feature_mode',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => function ( $v ) {
+				return 'newest' === $v ? 'newest' : 'random';
+			},
+			'default'           => 'random',
+		)
+	);
+	add_settings_field(
+		'jb_home_feature_mode',
+		__( 'Home page feature', 'jb-toybox' ),
+		function () {
+			$mode = jb_home_feature_mode();
+			echo '<select name="jb_home_feature_mode" id="jb_home_feature_mode">';
+			printf( '<option value="random"%s>%s</option>', selected( $mode, 'random', false ), esc_html__( 'One at random each visit', 'jb-toybox' ) );
+			printf( '<option value="newest"%s>%s</option>', selected( $mode, 'newest', false ), esc_html__( 'Always the newest', 'jb-toybox' ) );
+			echo '</select><p class="description">' . esc_html__( 'Picks from the posts with "Feature on the home page" ticked in their Post details. With none ticked, the newest toy is shown.', 'jb-toybox' ) . '</p>';
+		},
+		'general'
+	);
+}
+add_action( 'admin_init', 'jb_home_settings' );
 
 /**
  * Short making-of notes from the NOTES.md files in Browser-Games' drop-machine,

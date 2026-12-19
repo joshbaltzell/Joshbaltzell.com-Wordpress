@@ -87,6 +87,15 @@ function jb_content_fields() {
 					'microbes' => __( 'Microbes: Look Alive\'s cells crawl the rim and wander to other blocks (keeps the cover)', 'jb-toybox' ),
 				),
 			),
+			'home_feature' => array(
+				'label'   => __( 'Home page', 'jb-toybox' ),
+				'hint'    => __( 'Featured posts take turns in the big spot at the top right of the home page (Settings → General says whether it picks at random or the newest).', 'jb-toybox' ),
+				'type'    => 'select',
+				'options' => array(
+					''    => __( 'Only in the pile', 'jb-toybox' ),
+					'yes' => __( 'Feature on the home page', 'jb-toybox' ),
+				),
+			),
 		),
 		__( 'Block design', 'jb-toybox' ) => array(
 			'cover_kind'     => array(
