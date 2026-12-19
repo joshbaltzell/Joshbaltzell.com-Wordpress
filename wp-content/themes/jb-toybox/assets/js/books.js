@@ -72,70 +72,227 @@
   if (select) { select.value = sort; select.addEventListener('change', function () { sort = select.value; render(); }); }
   views.forEach(function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-books-view'), true); }); });
 
-  /* ---- the open book ---- */
-  var dlg = document.createElement('dialog'), from = null;
+  /* ---- the open book ----
+     In Shelf view the book comes off the shelf: it slides out toward you, turns from its spine to its cover on the
+     way to the middle of the screen (a real 3D box with a spine and a cover), and the cover swings open, its inside
+     becoming the left page. The book beside the gap leans over into it. Closing runs it backwards: the cover shuts,
+     the book turns back to its spine and slides into its gap, and the leaning book stands up to let it in. With
+     reduced motion, or from List view, the book simply fades in and out. */
+  var FLY = 640, SWING = 560, SHUT = 380, BACK = 520, P = 1100;
+  var dlg = document.createElement('dialog'), from = null, away = null, leaner = null, state = 'shut', anims = [], timers = [];
   dlg.className = 'book-open';
-  dlg.innerHTML = '<div class="book-open__book"><div class="book-open__spread"></div>' +
-    '<div class="book-open__cover" aria-hidden="true"><span class="book-open__cover-title"></span><span class="book-open__cover-by"></span></div></div>' +
-    '<button class="btn btn--small book-open__close" type="button">Close</button>';
+  dlg.innerHTML =
+    '<div class="book-open__book"><div class="book-open__spread"></div><div class="book-open__shade" aria-hidden="true"></div>' +
+      '<div class="book-open__cover" aria-hidden="true"><div class="book-open__face book-open__front"></div>' +
+      '<div class="book-open__face book-open__back"><div class="book-open__endpaper"></div><span class="book-open__dark"></span></div></div></div>' +
+    '<button class="btn btn--small book-open__close" type="button">Close</button>' +
+    '<div class="book-open__fly books--shelf" aria-hidden="true" hidden><div class="book-open__box"></div></div>';
   document.body.appendChild(dlg);
-  var spread = dlg.querySelector('.book-open__spread');
-  dlg.querySelector('.book-open__close').addEventListener('click', function () { dlg.close(); });
-  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); }); // the backdrop
-  dlg.addEventListener('close', function () { stop(); dlg.classList.remove('is-open'); spread.innerHTML = ''; if (from) from.focus({ preventScroll: true }); });
+  function q(sel) { return dlg.querySelector(sel); }
+  var bookEl = q('.book-open__book'), spread = q('.book-open__spread'), shade = q('.book-open__shade'), coverEl = q('.book-open__cover');
+  var frontEl = q('.book-open__front'), endpaper = q('.book-open__endpaper'), backDark = q('.book-open__back .book-open__dark'), closeBtn = q('.book-open__close');
+  var fly = q('.book-open__fly'), box = q('.book-open__box');
+  var wide = window.matchMedia ? matchMedia('(min-width: 700px)') : { matches: true };
+  var HALF = 'inset(-3rem -3rem -3rem 50%)', WHOLE = 'inset(-3rem -3rem -3rem -3rem)';
 
-  /* Opening: the book slides up out of the shelf and comes forward, turns from its spine to its cover, then the
-     cover swings open. With reduced motion (or from List view) it simply fades in. */
-  var ghost = document.createElement('div');
-  ghost.className = 'book-open__ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.hidden = true;
-  dlg.appendChild(ghost);
-  var bookEl = dlg.querySelector('.book-open__book'), coverEl = dlg.querySelector('.book-open__cover'), anims = [];
-  var away = null; // the spine whose book is out, hidden on the shelf until it is put back
-  function stop() { if (away) { away.style.visibility = ''; away = null; } anims.forEach(function (x) { try { x.cancel(); } catch (e) {} }); anims = []; ghost.hidden = true; dlg.classList.remove('is-arriving', 'is-fading'); }
-  dlg.addEventListener('close', stop);
+  function play(el, frames, opts) { var x = el.animate(frames, opts); anims.push(x); return x; }
+  function then(x, fn) { x.finished.then(fn, function () {}); }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function stop() {
+    anims.forEach(function (x) { try { x.cancel(); } catch (e) {} }); anims = [];
+    timers.forEach(clearTimeout); timers = [];
+    fly.hidden = true; box.textContent = '';
+    if (away) { away.style.visibility = ''; away = null; }
+    stand(false);
+    dlg.classList.remove('is-flying', 'is-fading', 'is-closing');
+    state = 'shut';
+  }
+  closeBtn.addEventListener('click', putBack);
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) putBack(); }); // the backdrop
+  dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); putBack(); } });
+  dlg.addEventListener('cancel', function (e) { e.preventDefault(); putBack(); }); // Escape, where the key got through
+  dlg.addEventListener('close', function () { stop(); dlg.classList.remove('is-open'); spread.textContent = ''; endpaper.textContent = ''; if (from) from.focus({ preventScroll: true }); });
+
+  // The cover: what it says on the front, in the dialog and on the book in flight.
+  function front(el, b) {
+    el.textContent = '';
+    var num = b.querySelector('.book__num'), kick = b.querySelector('.book__kicker');
+    [['book-open__series', num ? num.textContent : kick ? kick.textContent : ''],
+     ['book-open__cover-title', b.querySelector('.book__heading').textContent],
+     ['book-open__cover-by', b.querySelector('.book__by').textContent]].forEach(function (x) {
+      var s = document.createElement('span'); s.className = x[0]; s.textContent = x[1]; el.appendChild(s);
+    });
+    var d = document.createElement('span'); d.className = 'book-open__dark'; el.appendChild(d);
+    return d;
+  }
+
+  // The book in flight: a box with the spine (a copy of the one on the shelf) on its face and the cover on its
+  // right side, turned toward you as it travels. Built at the size of the spine; it grows by k on the way.
+  function build(b, r, c) {
+    var w = from.offsetWidth, h = from.offsetHeight, k = c.height / h, D = h * c.width / c.height;
+    box.textContent = '';
+    box.style.cssText = 'left:' + (r.left + r.width / 2 - w / 2) + 'px;top:' + (r.top + r.height / 2 - h / 2) + 'px;width:' + w + 'px;height:' + h +
+      'px;transform-origin:50% 50% ' + (-D / 2) + 'px';
+    var sp = document.createElement('div');
+    sp.className = 'book book-open__boxspine'; sp.dataset.part = b.dataset.part;
+    sp.style.setProperty('--h', h + 'px'); sp.style.setProperty('--w', w + 'px');
+    var copy = from.cloneNode(true); copy.removeAttribute('href'); copy.tabIndex = -1; copy.style.visibility = '';
+    sp.appendChild(copy);
+    var sd = document.createElement('span'); sd.className = 'book-open__dark'; sp.appendChild(sd);
+    var cv = document.createElement('div');
+    cv.className = 'book-open__boxcover'; cv.dataset.part = b.dataset.part;
+    cv.style.cssText = 'left:' + w + 'px;width:' + D + 'px';
+    var inner = document.createElement('div');
+    inner.className = 'book-open__face book-open__front';
+    inner.style.cssText = 'inset:auto;left:0;top:0;width:' + c.width + 'px;height:' + c.height + 'px;transform:scale(' + (1 / k) + ');transform-origin:0 0';
+    var cd = front(inner, b);
+    cv.appendChild(inner);
+    box.appendChild(sp); box.appendChild(cv);
+    return { w: w, h: h, k: k, D: D, dx: c.left + c.width / 2 - (r.left + r.width / 2), dy: c.top + c.height / 2 - (r.top + r.height / 2), spineDark: sd, coverDark: cd };
+  }
+  // The path from the shelf (u = 0) to the closed book in the middle (u = 1), sampled so every part of it can have
+  // its own timing: it lifts and comes toward you first, travels and grows, and turns mostly in the second half.
+  function ease(t) { t = Math.max(0, Math.min(1, t)); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function path(g, n) {
+    var out = { box: [], spine: [], cover: [], shadow: [] }, lift = Math.min(18, g.h * .06);
+    for (var i = 0; i <= n; i++) {
+      var u = i / n, go = ease((u - .14) / .86), turn = ease((u - .3) / .7), up = Math.sin(Math.PI * Math.min(1, u / .5));
+      var s = 1 + (g.k - 1) * go, z = -g.D / 2 + (g.D / 2 - g.k * g.w / 2) * go + 90 * Math.sin(Math.PI * Math.min(1, u / .8));
+      out.box.push({ transform: 'translate(' + (g.dx * go).toFixed(1) + 'px,' + (g.dy * go - lift * up).toFixed(1) + 'px) perspective(' + P + 'px) translateZ(' + z.toFixed(1) +
+        'px) rotateY(' + (-90 * turn).toFixed(2) + 'deg) scale3d(' + s.toFixed(4) + ',' + s.toFixed(4) + ',' + s.toFixed(4) + ')' });
+      out.spine.push({ opacity: (.6 * turn).toFixed(3) });
+      out.cover.push({ opacity: (.6 * (1 - turn)).toFixed(3) });
+      var sh = Math.sin(Math.PI * u);
+      out.shadow.push({ filter: 'drop-shadow(' + (10 * sh).toFixed(1) + 'px ' + (4 + 18 * sh).toFixed(1) + 'px ' + (14 * sh).toFixed(1) + 'px rgb(0 0 0 / ' + (.35 * sh).toFixed(2) + '))' });
+    }
+    return out;
+  }
+  function flight(g, back) {
+    var f = path(g, 24), d = back ? BACK : FLY, o = { duration: d, fill: 'forwards' };
+    if (back) Object.keys(f).forEach(function (k) { f[k].reverse(); });
+    play(fly, f.shadow, o); play(g.spineDark, f.spine, o); play(g.coverDark, f.cover, o);
+    return play(box, f.box, o);
+  }
+
+  // The book to the right of the gap leans over into it, and stands up again when the book comes back.
+  function lean(b, r) {
+    var all = [].slice.call(list.querySelectorAll('.book')).filter(function (x) { return !x.hidden; }), n = all[all.indexOf(b) + 1];
+    if (!n) return;
+    var a = n.querySelector('.book__link'), nr = a.getBoundingClientRect();
+    if (Math.abs(nr.bottom - r.bottom) > 30 || nr.left < r.left + r.width / 2 || nr.left - r.right > 24) return;
+    var was = parseFloat(getComputedStyle(a).rotate) || 0;
+    var deg = -Math.min(8, Math.asin(Math.min(1, r.width / a.offsetHeight)) * 180 / Math.PI * .85);
+    leaner = { a: a, deg: deg, was: was, x: a.animate([{ rotate: was + 'deg', transformOrigin: '0 100%', easing: 'cubic-bezier(.55,0,1,.5)' }, { rotate: deg + 'deg', transformOrigin: '0 100%', offset: .7, easing: 'ease-out' },
+      { rotate: deg * .8 + 'deg', transformOrigin: '0 100%', offset: .85, easing: 'ease-in' }, { rotate: deg + 'deg', transformOrigin: '0 100%' }], { duration: 420, delay: 160, fill: 'forwards' }) };
+  }
+  function stand(slow) {
+    if (!leaner) return;
+    var l = leaner; leaner = null;
+    if (!slow) { l.x.cancel(); return; }
+    var x = l.a.animate([{ rotate: l.deg + 'deg', transformOrigin: '0 100%' }, { rotate: l.was + 'deg', transformOrigin: '0 100%' }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
+    then(x, function () { l.x.cancel(); x.cancel(); });
+  }
+
+  // Sound, if the site's Sound switch is on: the cover landing, and the book knocking back into the shelf.
+  var ac = null;
+  function soundOn() { try { return localStorage.getItem('jb-sound') !== 'off'; } catch (e) { return true; } }
+  function wake() { try { if (!ac && soundOn()) { var A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); } if (ac && ac.state === 'suspended') ac.resume(); } catch (e) {} }
+  function thud(f, peak, len) {
+    if (!ac || !soundOn()) return;
+    try {
+      var t = ac.currentTime, n = Math.floor(ac.sampleRate * len), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      var src = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = f; g.gain.value = peak;
+      src.connect(lp); lp.connect(g); g.connect(ac.destination); src.start(t);
+    } catch (e) {}
+  }
 
   function open(b) {
     stop();
     from = b.querySelector('.book__link');
-    var inside = b.querySelector('.book__inside'), title = b.querySelector('.book__heading').textContent;
-    spread.innerHTML = inside.innerHTML;
+    spread.innerHTML = b.querySelector('.book__inside').innerHTML;
     dlg.dataset.part = b.dataset.part;
-    dlg.querySelector('.book-open__cover-title').textContent = title;
-    dlg.querySelector('.book-open__cover-by').textContent = b.querySelector('.book__by').textContent;
-    dlg.setAttribute('aria-label', title);
+    front(frontEl, b);
+    var lp = spread.querySelector('.book__page--left');
+    endpaper.innerHTML = lp ? lp.outerHTML : '';
+    dlg.setAttribute('aria-label', b.querySelector('.book__heading').textContent);
     dlg.classList.remove('is-open');
-    var r = from.getBoundingClientRect(), fly = !reduce && view === 'shelf' && ghost.animate && r.width > 0;
-    dlg.classList.add(fly ? 'is-arriving' : 'is-fading');
+    wake();
+    var r = from.getBoundingClientRect();
+    var go = !reduce && view === 'shelf' && !!box.animate && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+    dlg.classList.add(go ? 'is-flying' : 'is-fading');
     dlg.showModal();
     var link = spread.querySelector('.book__links a');
     if (link) link.focus({ preventScroll: true });
-    if (!fly) { requestAnimationFrame(function () { dlg.classList.remove('is-fading'); dlg.classList.add('is-open'); }); return; }
-
-    // 1. Off the shelf: a copy of the spine lifts, comes to the middle of the screen growing to the size of the
-    //    closed book, and turns edge-on.
-    var c = coverEl.getBoundingClientRect(), s = c.height / r.height;
-    ghost.innerHTML = '<span>' + from.querySelector('.book__title').textContent + '</span>';
-    ghost.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
-    ghost.hidden = false;
+    if (!go) {
+      dlg.classList.add('is-open');
+      requestAnimationFrame(function () { dlg.classList.remove('is-fading'); state = 'open'; });
+      return;
+    }
+    state = 'opening';
+    var g = build(b, r, coverEl.getBoundingClientRect());
     away = from; from.style.visibility = 'hidden';
-    var dx = c.left + c.width / 2 - (r.left + r.width / 2), dy = c.top + c.height / 2 - (r.top + r.height / 2);
-    var g = ghost.animate([
-      { transform: 'perspective(900px)', offset: 0 },
-      { transform: 'perspective(900px) translate(0,' + (-r.height * 0.12).toFixed(0) + 'px)', offset: 0.25 },
-      { transform: 'perspective(900px) translate(' + (dx * 0.6).toFixed(0) + 'px,' + (dy * 0.6).toFixed(0) + 'px) scale(' + (s * 0.8).toFixed(3) + ') rotateY(30deg)', offset: 0.7 },
-      { transform: 'perspective(900px) translate(' + dx.toFixed(0) + 'px,' + dy.toFixed(0) + 'px) scale(' + s.toFixed(3) + ') rotateY(90deg)', offset: 1 }
-    ], { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-    anims.push(g);
-    g.finished.then(function () {
-      if (!dlg.open) return;
-      ghost.hidden = true;
-      // 2. The closed book turns the rest of the way to show its cover, then 3. opens.
-      dlg.classList.remove('is-arriving');
-      var t = bookEl.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.6,.3,1)' });
-      anims.push(t);
-      t.finished.then(function () { if (dlg.open) dlg.classList.add('is-open'); }, function () {});
-    }, function () {});
+    fly.hidden = false;
+    lean(b, r);
+    then(flight(g, false), function () {
+      if (state !== 'opening') return;
+      fly.hidden = true; dlg.classList.remove('is-flying');
+      then(swing(true), function () { if (state === 'opening') state = 'open'; });
+    });
   }
+
+  // The cover swings open (or shut). Each animation runs from the old state to the new one, which the class sets.
+  function swing(opening) {
+    var wasT = getComputedStyle(bookEl).translate;
+    dlg.classList.toggle('is-open', opening);
+    var nowT = getComputedStyle(bookEl).translate, two = wide.matches, d = opening ? SWING : SHUT;
+    var e = 'cubic-bezier(.45,0,.3,1)', land = opening ? .82 : 1, o = { duration: d };
+    function v(t) { return t === 'none' ? '0px' : t; }
+    var shut = { transform: 'rotateY(0deg)', visibility: 'visible' }, flat = { transform: 'rotateY(-180deg)', visibility: 'visible' };
+    var cv = opening
+      ? [Object.assign({ easing: e }, shut), Object.assign({ offset: land, easing: 'ease-out' }, flat), { transform: 'rotateY(-173deg)', visibility: 'visible', offset: .91, easing: 'ease-in' }, flat]
+      : [Object.assign({ easing: e }, flat), shut];
+    var x = play(coverEl, cv, o);
+    play(bookEl, opening ? [{ translate: v(wasT), easing: e }, { translate: v(nowT), offset: land }, { translate: v(nowT) }] : [{ translate: v(wasT), easing: e }, { translate: v(nowT) }], o);
+    var dark = frontEl.querySelector('.book-open__dark');
+    play(dark, opening ? [{ opacity: 0, easing: e }, { opacity: .8, offset: land }, { opacity: .8 }] : [{ opacity: .8, easing: e }, { opacity: 0 }], o);
+    play(backDark, opening ? [{ opacity: .8, easing: e }, { opacity: 0, offset: land }, { opacity: 0 }] : [{ opacity: 0, easing: e }, { opacity: .8 }], o);
+    play(shade, opening ? [{ opacity: 0 }, { opacity: .5, offset: .3 }, { opacity: 0, offset: .55 }] : [{ opacity: 0 }, { opacity: .5, offset: .6 }, { opacity: 0 }], o);
+    if (opening) {
+      if (two) play(spread, [{ clipPath: HALF }, { clipPath: HALF, offset: land }, { clipPath: WHOLE, offset: land + .001 }, { clipPath: WHOLE }], o);
+      play(closeBtn, [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      later(function () { thud(320, .09, .09); }, d * land);
+    } else {
+      play(closeBtn, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' });
+    }
+    return x;
+  }
+
+  function putBack() {
+    if (state === 'closing' || !dlg.open) return;
+    var spot = away && away.getBoundingClientRect();
+    if (state !== 'open' || !spot || view !== 'shelf' || spot.bottom < 0 || spot.top > innerHeight) {
+      var waited = state === 'opening';
+      state = 'closing';
+      if (waited) { dlg.close(); return; }
+      dlg.classList.add('is-fading');
+      later(function () { dlg.close(); }, 220);
+      return;
+    }
+    state = 'closing';
+    then(swing(false), function () {
+      if (state !== 'closing') return;
+      var b = away.closest('.book'), r = away.getBoundingClientRect();
+      var g = build(b, r, coverEl.getBoundingClientRect());
+      dlg.classList.add('is-flying', 'is-closing');
+      fly.hidden = false;
+      later(function () { stand(true); }, BACK * .55);
+      later(function () { thud(900, .06, .05); }, BACK - 30);
+      then(flight(g, true), function () { if (state === 'closing') dlg.close(); });
+    });
+  }
+
   list.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('.book__link');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;

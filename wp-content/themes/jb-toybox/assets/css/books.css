@@ -60,58 +60,78 @@
 .books--shelf .book__link:focus-visible{outline:var(--outline-part) solid var(--accent);outline-offset:2px}
 @media (max-width:599px){.books{--row:16rem;--board:.85rem}.books--shelf .books__list{padding:0 var(--space-2)}.books--shelf .book__title{font-size:.85rem}.books--shelf .book__author{font-size:.62rem}}
 
-/* ---- the open book ---- */
-.book-open{width:min(56rem,calc(100vw - 2 * var(--space-4)));max-width:none;max-height:calc(100dvh - 2 * var(--space-4));padding:0;border:0;background:none;overflow:visible;color:var(--ink)}
-.book-open::backdrop{background:rgb(0 0 0 / .55)}
-.book-open__book{position:relative;perspective:1800px;transform-origin:75% 50%}
-.book-open__spread{display:grid;grid-template-columns:1fr 1fr;min-height:22rem;max-height:calc(100dvh - 6rem);overflow:auto;border:var(--outline-part) solid var(--ink);border-radius:var(--radius-sm);
-  background:linear-gradient(to right,var(--ground-raised) 0 calc(50% - 1.2rem),color-mix(in srgb,var(--ink) 14%,var(--ground-raised)) 50%,var(--ground-raised) calc(50% + 1.2rem));
-  box-shadow:0 0 0 var(--space-2) var(--c),0 0 0 calc(var(--space-2) + var(--outline-part)) var(--ink),var(--edge-rest)}
+/* ---- the open book (books.js) ----
+   A two-page spread with a cover over its right half. Closed (no .is-open) the left half is clipped away and the
+   book sits a quarter to the left, so the cover is in the middle; books.js swings the cover open with the Web
+   Animations API, from the closed state to the open one. The cover's inside (the endpaper) matches the left page
+   exactly, so the swap when it lands can't be seen. --ring is the coloured band round the pages, which the cover
+   overhangs. */
+.book-open{--ring:calc(var(--space-2) + var(--outline-part));width:min(52rem,calc(100vw - 2 * var(--space-4)));max-width:none;max-height:calc(100dvh - 2 * var(--space-4));padding:0;border:0;background:none;overflow:visible;color:var(--ink);transition:opacity .25s var(--ease-out)}
+.book-open::backdrop{background:rgb(0 0 0 / .55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);transition:opacity .45s var(--ease-out)}
+.book-open[open]::backdrop{animation:jb-book-dim .4s var(--ease-out)}
+@keyframes jb-book-dim{from{opacity:0}}
+.book-open.is-fading,.book-open.is-fading::backdrop,.book-open.is-closing::backdrop{opacity:0}
+/* Inside, a book is paper, in light mode and dark: white pages with a stack of page edges round them. */
+.book-open__book,.book-open__boxcover{--paper:color-mix(in srgb,var(--part-paper) 93%,#eadfc6);--rule:color-mix(in srgb,var(--on-paper) 16%,var(--paper));
+  --ink:var(--on-paper);--ink-muted:color-mix(in srgb,var(--on-paper) 62%,var(--paper));--ground-raised:var(--paper);
+  --edges:0 0 0 2px var(--paper),0 0 0 2.5px var(--rule),0 0 0 4.5px var(--paper),0 0 0 5px var(--rule),0 0 0 7px var(--paper),0 0 0 7.5px var(--rule),0 0 0 var(--space-2) var(--paper)}
+.book-open__book{position:relative;perspective:1800px}
+.book-open:not(.is-open) .book-open__book{translate:-25% 0}
+.book-open__spread{display:grid;grid-template-columns:1fr 1fr;min-height:min(34rem,calc(100dvh - 7rem));max-height:calc(100dvh - 6rem);overflow:auto;border:var(--outline-part) solid var(--rule);border-radius:var(--radius-sm);color:var(--ink);
+  background:linear-gradient(to right,var(--paper) 0 calc(50% - 1.2rem),color-mix(in srgb,var(--on-paper) 14%,var(--paper)) 50%,var(--paper) calc(50% + 1.2rem));
+  box-shadow:var(--edges),0 0 0 var(--ring) var(--ink),var(--edge-rest)}
+.book-open:not(.is-open) .book-open__spread{clip-path:inset(-3rem -3rem -3rem 50%)}
 .book__page{padding:var(--space-8) var(--space-8) var(--space-6)}
 .book__kicker{margin:0 0 var(--space-3);color:var(--ink-muted)}
-.book__heading{margin:0;font-family:var(--font-display);font-size:var(--text-tile,1.6rem);line-height:var(--leading-tile,1.1)}
+.book__heading{margin:0;color:var(--ink);font-family:var(--font-display);font-size:var(--text-tile,1.6rem);line-height:var(--leading-tile,1.1)}
 .book__by{margin:var(--space-2) 0 var(--space-6);font-size:var(--text-lead);color:var(--ink-muted)}
 .book__facts{display:grid;gap:var(--space-2);margin:0;font-size:var(--text-small)}
 .book__facts div{display:grid;grid-template-columns:8rem 1fr;gap:var(--space-2)}
 .book__facts dt{color:var(--ink-muted);font-family:var(--font-mono);font-size:var(--text-readout)}
 .book__facts dd{margin:0}
-.book__page--right{display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-6)}
+.book__page--right{display:flex;flex-direction:column;justify-content:flex-start;gap:var(--space-6)}
 .book__summary,.book__note{font-size:var(--text-body,1rem);line-height:var(--leading-body,1.6)}
 .book__summary p,.book__note p{margin:0 0 var(--space-3)}
 .book__label{margin:0 0 var(--space-2);color:var(--ink-muted);font-weight:var(--weight-regular)}
-.book__page--right{justify-content:flex-start}
 .book__note{padding-left:var(--space-3);border-left:var(--outline-part) solid var(--c)}
 .book__links{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin:auto 0 0}
-.book-open__cover{position:absolute;top:0;right:0;bottom:0;width:50%;display:flex;flex-direction:column;justify-content:center;gap:var(--space-3);padding:var(--space-8);
-  border:var(--outline-part) solid var(--ink);border-radius:var(--radius-sm);background:linear-gradient(to right,rgb(0 0 0 / .2),transparent 8%),var(--c);color:var(--on);
-  transform-origin:0 50%;backface-visibility:hidden;pointer-events:none}
-.book-open__cover-title{font-family:var(--font-display);font-size:var(--text-tile,1.6rem);font-weight:var(--weight-bold);line-height:1.1}
+.book-open__shade{position:absolute;top:0;bottom:0;left:50%;right:0;background:linear-gradient(to right,rgb(0 0 0 / .5),rgb(0 0 0 / .1) 55%,transparent);opacity:0;pointer-events:none}
+/* The cover: hinged at the middle of the spread, a front and an inside. */
+.book-open__cover{position:absolute;top:calc(-1 * var(--ring));bottom:calc(-1 * var(--ring));right:calc(-1 * var(--ring));width:calc(50% + var(--ring));transform-origin:0 50%;transform-style:preserve-3d;pointer-events:none}
+.book-open.is-open .book-open__cover{transform:rotateY(-180deg);visibility:hidden}
+.book-open__face{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;border-radius:var(--radius-sm);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.book-open__front{display:flex;flex-direction:column;justify-content:center;gap:var(--space-3);padding:var(--space-8) var(--space-8) var(--space-8) calc(var(--space-8) + 6%);
+  border:var(--outline-part) solid var(--ink);color:var(--on);
+  background:linear-gradient(to right,rgb(0 0 0 / .3),rgb(0 0 0 / .06) 3%,transparent 5%,rgb(0 0 0 / .16) 5.4%,rgb(255 255 255 / .07) 6.2%,transparent 7.4%),var(--c)}
+.book-open__front::before{content:"";position:absolute;inset:var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 7%);border:var(--outline-hair) solid color-mix(in srgb,var(--on) 40%,transparent);border-radius:2px}
+.book-open__series{font-family:var(--font-mono);font-size:var(--text-readout);letter-spacing:.04em;opacity:.85}
+.book-open__cover-title{font-family:var(--font-display);font-size:clamp(1.6rem,3vw,2.3rem);font-weight:var(--weight-bold);line-height:1.08;text-wrap:balance}
 .book-open__cover-by{font-family:var(--font-mono);font-size:var(--text-readout)}
+.book-open__back{transform:rotateY(180deg);border:var(--outline-part) solid var(--ink);border-right:0;background:var(--paper)}
+.book-open__endpaper{position:absolute;top:var(--space-2);bottom:var(--space-2);left:var(--space-2);right:0;border:var(--outline-part) solid var(--rule);border-right:0;box-shadow:var(--edges);
+  background:linear-gradient(to right,var(--paper) calc(100% - 1.2rem),color-mix(in srgb,var(--on-paper) 14%,var(--paper)))}
+.book-open__endpaper .book__page{height:100%;box-sizing:border-box;overflow:hidden;color:var(--ink)}
+.book-open__dark{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 .book-open__close{position:absolute;top:calc(-1 * var(--space-10,2.5rem));right:0}
-.book-open .book__page--left{transition:opacity .25s .65s}
-.book-open:not(.is-open) .book__page--left{opacity:0}
-.book-open.is-open .book-open__cover{transform:rotateY(-180deg)}
-@media (prefers-reduced-motion:no-preference){
-  .book-open__book{transition:translate 1s cubic-bezier(.45,.05,.25,1) .15s}
-  .book-open:not(.is-open) .book-open__book{translate:-25% 0}
-  .book-open__cover{transition:transform 1.1s cubic-bezier(.45,.05,.25,1) .15s}
-}
-@media (prefers-reduced-motion:reduce){.book-open__cover{display:none}.book-open .book__page--left{transition:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.book-open__cover,.book-open__shade{display:none}}
 @media (max-width:699px){
-  .book-open__spread{grid-template-columns:1fr;background:var(--ground-raised)}
+  .book-open__spread{grid-template-columns:1fr;min-height:22rem;background:var(--paper)}
   .book__page{padding:var(--space-6) var(--space-5) var(--space-4)}
   .book__page--right{padding-top:0}
-  .book-open__cover{width:100%}
   .book-open:not(.is-open) .book-open__book{translate:0 0}
-  .book-open .book__page--left{transition-delay:.2s}
+  .book-open:not(.is-open) .book-open__spread{clip-path:none}
+  .book-open__cover{left:calc(-1 * var(--ring));width:auto}
+  .book-open__back{display:none}
+  .book-open__shade{left:0}
 }
 
-/* Coming off the shelf (books.js): a stand-in spine flies to the middle, then the closed book turns to face you. */
-.book-open__ghost{position:fixed;z-index:2;box-sizing:border-box;display:flex;align-items:flex-start;padding:var(--space-4) var(--space-1);writing-mode:vertical-rl;
-  border:var(--outline-fine) solid var(--ink);border-radius:4px 4px 0 0;background:linear-gradient(to right,rgb(0 0 0 / .14),transparent 22%,transparent 70%,rgb(0 0 0 / .18)),var(--c);color:var(--on);
-  font-family:var(--font-display);font-weight:var(--weight-bold);font-size:1.05rem;line-height:1.1;overflow:hidden;transform-origin:50% 50%;pointer-events:none}
-.book-open.is-arriving .book-open__book,.book-open.is-arriving .book-open__close{visibility:hidden}
-.book-open{transition:opacity .25s var(--ease-out)}
-.book-open.is-fading{opacity:0}
-.book-open::backdrop{transition:opacity .3s}
-@media (max-width:699px){.book-open__book{transform-origin:50% 50%}}
+/* The book in flight (books.js): a box with a copy of the spine on its face and the cover on its right side, in
+   its own perspective, so it turns as one solid thing. The real book and the Close button wait, invisible but
+   still focusable, until it arrives. */
+.book-open__fly{position:fixed;inset:0;z-index:3;pointer-events:none}
+.book-open__fly[hidden]{display:none}
+.book-open__box{position:absolute;transform-style:preserve-3d}
+.book-open__fly .book-open__boxspine{position:absolute;inset:0;display:block;height:auto;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.book-open__fly .book-open__boxspine .book__link{rotate:none;translate:none;transition:none}
+.book-open__boxcover{position:absolute;top:0;height:100%;overflow:hidden;transform-origin:0 50%;transform:rotateY(90deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.book-open.is-flying .book-open__book,.book-open.is-flying .book-open__close{opacity:0}
