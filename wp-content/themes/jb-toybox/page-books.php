@@ -1,7 +1,8 @@
 <?php
 /**
  * The Books page (a page with the slug "books"): its title, lead and text, then the shelf from Pages → Book list
- * (inc/books.php). The shelf is wider than a page's text, so it sits below the spine-and-text layout.
+ * (inc/books.php). The shelf is wider than a page's text, so the title and text sit in the shelf's width, lined
+ * up with its left edge, rather than in the usual spine-and-text layout.
  */
 
 get_header();
@@ -9,8 +10,7 @@ get_header();
 while ( have_posts() ) :
 	the_post();
 	?>
-<div class="l-shell">
-	<div class="l-spine"></div>
+<div class="books-head">
 	<article <?php post_class(); ?>>
 		<header class="post-head">
 			<h1 class="t-title"><?php the_title(); ?></h1>

@@ -1,6 +1,8 @@
 /* The Books page (inc/books.php, books.js). Without script, and in List view, it is a grid of plain cards with a
    coloured edge for the shelf. Shelf view stands every book up as a spine on wooden shelves: thickness from its
    page count, a series standing together over a label on the shelf edge. Clicking a book opens it in a dialog. */
+.books-head{width:100%;max-width:calc(var(--page) + 2 * var(--gutter));margin:0 auto;padding-inline:var(--gutter);box-sizing:border-box}
+.books-head .post-head,.books-head .prose{max-width:var(--measure,42rem)}
 .books{--row:21rem;--board:1rem;width:100%;max-width:calc(var(--page) + 2 * var(--gutter));margin:var(--space-6) auto var(--space-12);padding-inline:var(--gutter)}
 :is(.books,.book-open) [data-part="night"],.book-open[data-part="night"]{--c:var(--part-night);--on:var(--on-night);--shelf:var(--part-night)}
 :is(.books,.book-open) [data-part="ember"],.book-open[data-part="ember"]{--c:var(--part-ember);--on:var(--on-ember);--shelf:var(--part-ember)}
