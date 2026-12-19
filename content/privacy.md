@@ -14,9 +14,13 @@ On the live site, Google Analytics counts visits and pages. It sets cookies in y
 
 The "Most read" list on the home page uses a counter of my own. Each post counts a browser once. To stop the same visitor counting twice, the site keeps a scrambled version of your IP address for 12 hours, then deletes it. The count itself is only a number.
 
+## Guesses in articles
+
+Some articles ask for a guess, like how many civilizations a patch of sky might hold, and show what everyone else picked. The site keeps only the count for each choice, not who made it. It uses the same 12-hour scrambled address as the counter above to count each visitor once.
+
 ## Kept in your browser
 
-A few settings are kept in your browser's storage and never sent anywhere: whether sound is on, whether you prefer the pile or the shelf, and which posts have already counted you.
+A few settings are kept in your browser's storage and never sent anywhere: whether sound is on, whether you prefer the pile or the shelf, which posts have already counted you, and your guesses in articles.
 
 ## Comments
 

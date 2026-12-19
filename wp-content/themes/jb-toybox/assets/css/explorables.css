@@ -1,0 +1,253 @@
+/* Explorables (inc/explorables.php): live pieces inside an article, plus the article figures that go with them.
+   Loaded only on posts that use one. Every value is a token. */
+
+/* A boxed aside in the reading column: the slider, the guess. */
+.prose .explorable,
+.prose .guess {
+  margin-block: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: var(--outline-part) solid var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--ground-raised);
+  box-shadow: var(--edge-rest);
+}
+
+.prose .explorable > :first-child,
+.prose .guess > :first-child { margin-top: 0; }
+.prose .explorable > :last-child,
+.prose .guess > :last-child { margin-bottom: 0; }
+
+.explorable output {
+  font-weight: var(--weight-bold);
+  background: var(--part-straw);
+  color: var(--on-straw);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.explorable__controls {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.explorable__controls label {
+  font-family: var(--font-mono);
+  font-size: var(--text-readout);
+  line-height: var(--leading-readout);
+}
+
+.explorable input[type="range"] {
+  width: 100%;
+  min-height: var(--size-tap);
+  accent-color: var(--primary);
+}
+
+.explorable__presets,
+.guess__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.guess__picks .btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.guess__said,
+.guess__few {
+  font-family: var(--font-mono);
+  font-size: var(--text-readout);
+  line-height: var(--leading-readout);
+  color: var(--ink-muted);
+}
+
+/* The answer after the toy. */
+.prose .guess-result {
+  margin-block: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border-inline-start: var(--size-quote-rule) solid var(--primary);
+  background: var(--ground-sunk);
+  border-radius: var(--radius-sm);
+}
+
+.guess__lead {
+  margin-top: 0;
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
+  font-weight: var(--weight-semi);
+}
+
+.guess__chart {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-readout);
+  line-height: var(--leading-readout);
+}
+
+.guess__chart caption {
+  text-align: start;
+  padding-bottom: var(--space-2);
+  color: var(--ink-muted);
+}
+
+.guess__chart th,
+.guess__chart td {
+  padding: var(--space-1) var(--space-2);
+  text-align: start;
+  font-weight: var(--weight-regular);
+}
+
+.guess__chart thead th { color: var(--ink-muted); }
+.guess__chart tbody th { white-space: nowrap; }
+.guess__chart tr.is-mine th { font-weight: var(--weight-bold); }
+.guess__chart tr.is-mine th::after { content: " \2190 your answer"; color: var(--primary); }
+
+.guess__chart td {
+  width: 40%;
+  white-space: nowrap;
+}
+
+.guess__bar {
+  display: inline-block;
+  vertical-align: middle;
+  width: calc(var(--w) * 70%);
+  min-width: var(--outline-part);
+  height: var(--space-3);
+  margin-inline-end: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--edge);
+}
+
+.guess__bar--answer { background: var(--primary); }
+
+/* How sure a number is: a small tag after it. */
+.sure {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-1);
+  border: var(--outline-hair) solid currentColor;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-tag);
+  line-height: var(--leading-tag);
+  letter-spacing: var(--track-tag);
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.sure--measured { color: var(--ok); }
+.sure--estimate { color: var(--note); }
+.sure--guess { color: var(--error); }
+
+/* The year bar: 13.8 billion years squeezed into one calendar year. A line with a dot per event; labels
+   alternate above and below it so neighbours (Sep 1 and Sep 3) never collide. */
+.prose .year-bar {
+  display: flow-root;
+  margin-block: var(--space-6);
+}
+
+.prose .year-bar ol { padding: 0; }
+.prose .year-bar li { margin: 0; }
+
+.year-bar__track {
+  position: relative;
+  list-style: none;
+  margin: calc(var(--space-12) + var(--space-6)) 0 calc(var(--space-12) + var(--space-8));
+  padding: 0;
+  height: 0;
+  border-top: var(--outline-part) solid var(--ink);
+}
+
+.year-bar__track li {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--at);
+  translate: calc(var(--at) * -1) 0;
+  display: grid;
+  width: max-content;
+  max-width: 10rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-readout);
+  line-height: var(--leading-readout);
+}
+
+.year-bar__track li:nth-child(even) {
+  top: var(--space-3);
+  bottom: auto;
+}
+
+.year-bar__track li::after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--space-3) * -1);
+  left: var(--at);
+  width: var(--space-3);
+  height: var(--space-3);
+  translate: -50% 50%;
+  border: var(--outline-hair) solid var(--ink);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+.year-bar__track li:nth-child(even)::after {
+  top: calc(var(--space-3) * -1);
+  bottom: auto;
+  translate: -50% -50%;
+}
+
+.year-bar__track b { font-weight: var(--weight-bold); }
+
+.year-bar__months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-tag);
+  line-height: var(--leading-tag);
+  color: var(--ink-muted);
+}
+
+.year-bar__months li {
+  padding-inline-start: var(--space-1);
+  border-inline-start: var(--outline-hair) solid var(--line);
+}
+
+.year-bar figcaption {
+  margin-top: var(--space-3);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  color: var(--ink-muted);
+}
+
+/* On a narrow screen the bar becomes a list. */
+@media (max-width: 599px) {
+  .year-bar__track {
+    display: grid;
+    gap: var(--space-2);
+    height: auto;
+    margin: 0;
+    border: 0;
+  }
+  .year-bar__track li,
+  .year-bar__track li:nth-child(even) {
+    position: relative;
+    inset: auto;
+    translate: none;
+    max-width: none;
+    padding-inline-start: var(--space-5);
+  }
+  .year-bar__track li::after,
+  .year-bar__track li:nth-child(even)::after {
+    top: var(--space-1);
+    bottom: auto;
+    left: 0;
+    translate: none;
+  }
+  .year-bar__months { display: none; }
+}
