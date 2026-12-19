@@ -4,12 +4,12 @@
  *
  * The list comes from the Audible library spreadsheet: upload the .xlsx (or a .csv saved from it) and every row
  * with something in its "Suggested" column becomes a book. Columns are found by their heading: Title, Author,
- * Link, Score, Suggested, and optionally Shelf and Note. Row order is kept as "recently added", so keep the
+ * Link, Suggested, and optionally Shelf, Note, Series, Book (its number in the series), Pages and Year. Row order is kept as "recently added", so keep the
  * spreadsheet newest first. Uploading again updates the list and keeps each book's shelf and note, which can be
  * set on the same screen. Everything is stored in one option, jb_books.
  *
- * Links go straight to Audible. With an Amazon Associates tag saved on that screen they go to the same audiobook
- * on Amazon with the tag, and the page shows a disclosure line.
+ * Each book opens to show its details, an optional note, and links to Audible and to Amazon. With an Amazon
+ * Associates tag saved on that screen the Amazon link carries the tag, and the page shows a disclosure line.
  *
  * @package jb-toybox
  */
@@ -154,7 +154,8 @@ function jb_books_from_rows( $rows, $prior = array() ) {
 		}
 	}
 	$col = function ( $row, $key ) use ( $head ) {
-		$k = $head[ $key ] ?? ( 'shelf' === $key ? ( $head['genre'] ?? null ) : null );
+		$alias = array( 'shelf' => 'genre', 'book' => '#' );
+		$k     = $head[ $key ] ?? ( isset( $alias[ $key ] ) ? ( $head[ $alias[ $key ] ] ?? null ) : null );
 		return null === $k ? '' : trim( (string) ( $row[ $k ] ?? '' ) );
 	};
 	$keep = array();
@@ -172,7 +173,9 @@ function jb_books_from_rows( $rows, $prior = array() ) {
 		$old    = $keep[ jb_book_key( $title, $author ) ] ?? array();
 		$link   = $col( $row, 'link' );
 		$link   = preg_match( '#^https://(www\.)?audible\.com/#', $link ) ? $link : '';
-		$score  = (int) round( (float) $col( $row, 'score' ) );
+		$pages  = (int) $col( $row, 'pages' );
+		$year   = (int) $col( $row, 'year' );
+		$num    = (float) ( '' !== $col( $row, 'book' ) ? $col( $row, 'book' ) : $col( $row, 'series #' ) );
 		$shelf  = sanitize_key( $col( $row, 'shelf' ) );
 		if ( ! isset( $shelves[ $shelf ] ) ) {
 			$shelf = jb_book_shelf_from_label( $col( $row, 'shelf' ) );
@@ -182,10 +185,13 @@ function jb_books_from_rows( $rows, $prior = array() ) {
 			'author' => $author,
 			'link'   => $link,
 			'asin'   => preg_match( '#/([A-Z0-9]{10})(?:[/?]|$)#', $link, $m ) ? $m[1] : '',
-			'rating' => $score >= 1 && $score <= 5 ? $score : 0,
 			'order'  => $i,
 			'shelf'  => $shelf ? $shelf : ( $old['shelf'] ?? '' ),
 			'note'   => '' !== $col( $row, 'note' ) ? $col( $row, 'note' ) : ( $old['note'] ?? '' ),
+			'series' => '' !== $col( $row, 'series' ) ? $col( $row, 'series' ) : ( $old['series'] ?? '' ),
+			'num'    => $num ? $num : ( $old['num'] ?? 0 ),
+			'pages'  => $pages ? $pages : ( $old['pages'] ?? 0 ),
+			'year'   => $year ? $year : ( $old['year'] ?? 0 ),
 		);
 	}
 	if ( ! $books ) {
@@ -230,13 +236,36 @@ function jb_book_shelf_from_label( $label ) {
  * @return string
  */
 function jb_book_url( $book, $tag ) {
-	if ( $tag && $book['asin'] ) {
-		return 'https://www.amazon.com/dp/' . rawurlencode( $book['asin'] ) . '?tag=' . rawurlencode( $tag );
-	}
 	if ( $book['link'] ) {
 		return $book['link'];
 	}
 	return 'https://www.audible.com/search?keywords=' . rawurlencode( $book['title'] . ' ' . $book['author'] );
+}
+
+/**
+ * The book on Amazon: the audiobook by its ASIN when there is a tag (so the tag applies to it), otherwise a
+ * search for the title and author, with the tag if there is one.
+ *
+ * @param array  $book Book.
+ * @param string $tag  Associates tag, or ''.
+ * @return string
+ */
+function jb_book_amazon_url( $book, $tag ) {
+	if ( $tag && $book['asin'] ) {
+		return 'https://www.amazon.com/dp/' . rawurlencode( $book['asin'] ) . '?tag=' . rawurlencode( $tag );
+	}
+	$url = 'https://www.amazon.com/s?k=' . rawurlencode( $book['title'] . ' ' . $book['author'] );
+	return $tag ? $url . '&tag=' . rawurlencode( $tag ) : $url;
+}
+
+/**
+ * Every book with the fields added since the list began, so older saved lists still work.
+ *
+ * @param array $book Book.
+ * @return array
+ */
+function jb_book_defaults( $book ) {
+	return wp_parse_args( $book, array( 'title' => '', 'author' => '', 'link' => '', 'asin' => '', 'order' => 0, 'shelf' => '', 'note' => '', 'series' => '', 'num' => 0, 'pages' => 0, 'year' => 0 ) );
 }
 
 /* ───────── Pages → Book list ───────── */
@@ -283,7 +312,11 @@ function jb_books_admin_post() {
 			}
 			$shelf                         = sanitize_key( $posted[ $i ]['shelf'] ?? '' );
 			$data['books'][ $i ]['shelf'] = isset( $shelves[ $shelf ] ) ? $shelf : '';
-			$data['books'][ $i ]['note']  = sanitize_text_field( $posted[ $i ]['note'] ?? '' );
+			$data['books'][ $i ]['note']   = sanitize_textarea_field( $posted[ $i ]['note'] ?? '' );
+			$data['books'][ $i ]['series'] = sanitize_text_field( $posted[ $i ]['series'] ?? '' );
+			$data['books'][ $i ]['num']    = max( 0, (float) ( $posted[ $i ]['num'] ?? 0 ) );
+			$data['books'][ $i ]['pages']  = max( 0, (int) ( $posted[ $i ]['pages'] ?? 0 ) );
+			$data['books'][ $i ]['year']   = max( 0, (int) ( $posted[ $i ]['year'] ?? 0 ) );
 		}
 		$data['tag'] = preg_replace( '/[^A-Za-z0-9_-]/', '', wp_unslash( $_POST['jb_books_tag'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$msg         = 'ok:' . __( 'Saved.', 'jb-toybox' );
@@ -335,7 +368,7 @@ function jb_books_admin() {
 			<p>
 				<label for="jb-books-tag"><?php esc_html_e( 'Amazon Associates tag', 'jb-toybox' ); ?></label>
 				<input id="jb-books-tag" name="jb_books_tag" value="<?php echo esc_attr( $data['tag'] ); ?>" placeholder="yourtag-20" class="regular-text">
-				<br><span class="description"><?php esc_html_e( 'Leave empty for plain Audible links. With a tag, links go to the audiobook on Amazon with the tag, and the page says they are affiliate links.', 'jb-toybox' ); ?></span>
+				<br><span class="description"><?php esc_html_e( 'Leave empty for plain links. With a tag, each book\'s Amazon link carries it, and the page says the Amazon links are affiliate links. Audible links never carry it.', 'jb-toybox' ); ?></span>
 			</p>
 			<h2>
 				<?php
@@ -343,20 +376,28 @@ function jb_books_admin() {
 				echo esc_html( sprintf( __( 'Books (%d)', 'jb-toybox' ), count( $data['books'] ) ) );
 				?>
 			</h2>
+			<p class="description"><?php esc_html_e( 'Series and book number group books together on the page. Pages set how thick a spine is. Pages and years came from Open Library; fix any that look wrong. The note shows inside the open book; leave a blank line between paragraphs.', 'jb-toybox' ); ?></p>
 			<table class="widefat striped">
-				<thead><tr><th><?php esc_html_e( 'Book', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Rating', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Note (optional, one line)', 'jb-toybox' ); ?></th></tr></thead>
+				<thead><tr><th><?php esc_html_e( 'Book', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Series', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Book #', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Pages', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Year', 'jb-toybox' ); ?></th><th style="width:30%"><?php esc_html_e( 'Your note (optional)', 'jb-toybox' ); ?></th></tr></thead>
 				<tbody>
-				<?php foreach ( $data['books'] as $i => $book ) : ?>
+				<?php
+				foreach ( $data['books'] as $i => $book ) :
+					$book = jb_book_defaults( $book );
+					$n    = 'jb_book[' . (int) $i . ']';
+					?>
 					<tr>
 						<td><strong><?php echo esc_html( $book['title'] ); ?></strong><br><?php echo esc_html( $book['author'] ); ?><?php echo $book['link'] ? '' : ' <em>' . esc_html__( '(no link: searches Audible)', 'jb-toybox' ) . '</em>'; ?></td>
-						<td><?php echo $book['rating'] ? esc_html( $book['rating'] . '/5' ) : '–'; ?></td>
-						<td><select name="jb_book[<?php echo (int) $i; ?>][shelf]">
+						<td><select name="<?php echo esc_attr( $n ); ?>[shelf]">
 							<option value=""><?php esc_html_e( '(none)', 'jb-toybox' ); ?></option>
 							<?php foreach ( $shelves as $key => $shelf ) : ?>
 							<option value="<?php echo esc_attr( $key ); ?>"<?php selected( $book['shelf'], $key ); ?>><?php echo esc_html( $shelf['label'] ); ?></option>
 							<?php endforeach; ?>
 						</select></td>
-						<td><input name="jb_book[<?php echo (int) $i; ?>][note]" value="<?php echo esc_attr( $book['note'] ); ?>" class="large-text"></td>
+						<td><input name="<?php echo esc_attr( $n ); ?>[series]" value="<?php echo esc_attr( $book['series'] ); ?>" size="14"></td>
+						<td><input name="<?php echo esc_attr( $n ); ?>[num]" value="<?php echo $book['num'] ? esc_attr( $book['num'] ) : ''; ?>" size="3" inputmode="decimal"></td>
+						<td><input name="<?php echo esc_attr( $n ); ?>[pages]" value="<?php echo $book['pages'] ? (int) $book['pages'] : ''; ?>" size="4" inputmode="numeric"></td>
+						<td><input name="<?php echo esc_attr( $n ); ?>[year]" value="<?php echo $book['year'] ? (int) $book['year'] : ''; ?>" size="4" inputmode="numeric"></td>
+						<td><textarea name="<?php echo esc_attr( $n ); ?>[note]" rows="<?php echo $book['note'] ? 4 : 1; ?>" class="large-text"><?php echo esc_textarea( $book['note'] ); ?></textarea></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
@@ -388,7 +429,8 @@ add_action(
 );
 
 /**
- * The shelf: controls, then every book. Without script it is a plain list in "recently added" order.
+ * The shelf: controls, then every book. Without script it is a plain list, and each book links to Audible.
+ * With script a book opens (books.js) to show its details, the note, and links to Audible and Amazon.
  */
 function jb_books_shelf() {
 	$data = jb_books_data();
@@ -396,12 +438,14 @@ function jb_books_shelf() {
 		return;
 	}
 	$shelves = jb_book_shelves();
-	$counts  = array_count_values( array_filter( wp_list_pluck( $data['books'], 'shelf' ) ) );
+	$books   = array_map( 'jb_book_defaults', $data['books'] );
+	$counts  = array_count_values( array_filter( wp_list_pluck( $books, 'shelf' ) ) );
+	$tag     = $data['tag'];
 	?>
 <section class="books" data-books aria-label="<?php esc_attr_e( 'Books', 'jb-toybox' ); ?>">
 	<div class="books__bar" data-books-bar hidden>
 		<div class="books__chips topics" role="group" aria-label="<?php esc_attr_e( 'Shelf', 'jb-toybox' ); ?>">
-			<button class="topic is-on" type="button" data-books-shelf="" aria-pressed="true"><?php esc_html_e( 'All', 'jb-toybox' ); ?> <span class="books__n"><?php echo (int) count( $data['books'] ); ?></span></button>
+			<button class="topic is-on" type="button" data-books-shelf="" aria-pressed="true"><?php esc_html_e( 'All', 'jb-toybox' ); ?> <span class="books__n"><?php echo (int) count( $books ); ?></span></button>
 			<?php foreach ( $shelves as $key => $shelf ) : ?>
 				<?php
 				if ( empty( $counts[ $key ] ) ) {
@@ -414,10 +458,11 @@ function jb_books_shelf() {
 		<div class="books__tools">
 			<label class="books__sort"><span><?php esc_html_e( 'Sort', 'jb-toybox' ); ?></span>
 				<select data-books-sort>
-					<option value="order"><?php esc_html_e( 'Recently added', 'jb-toybox' ); ?></option>
-					<option value="title"><?php esc_html_e( 'Title', 'jb-toybox' ); ?></option>
 					<option value="author"><?php esc_html_e( 'Author', 'jb-toybox' ); ?></option>
-					<option value="rating"><?php esc_html_e( 'My rating', 'jb-toybox' ); ?></option>
+					<option value="title"><?php esc_html_e( 'Title', 'jb-toybox' ); ?></option>
+					<option value="order"><?php esc_html_e( 'Recently added', 'jb-toybox' ); ?></option>
+					<option value="year"><?php esc_html_e( 'Year published', 'jb-toybox' ); ?></option>
+					<option value="pages"><?php esc_html_e( 'Shortest first', 'jb-toybox' ); ?></option>
 				</select>
 			</label>
 			<span class="books__view" role="group" aria-label="<?php esc_attr_e( 'View', 'jb-toybox' ); ?>"><button class="btn btn--small" type="button" data-books-view="shelf" aria-pressed="true"><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></button><button class="btn btn--small" type="button" data-books-view="list" aria-pressed="false"><?php esc_html_e( 'List', 'jb-toybox' ); ?></button></span>
@@ -426,35 +471,71 @@ function jb_books_shelf() {
 	<p class="books__status t-readout" data-books-status role="status"></p>
 	<ol class="books__list" data-books-list>
 		<?php
-		foreach ( $data['books'] as $book ) :
+		foreach ( $books as $book ) :
 			$shelf = $shelves[ $book['shelf'] ] ?? null;
-			// A spine's size comes from its title, so it stays the same from visit to visit.
-			$hash = crc32( $book['title'] );
+			// Thickness comes from the page count; height varies a little by title, so it stays the same each visit.
+			$hash  = crc32( $book['title'] );
+			$width = $book['pages'] ? min( 5.4, max( 2.9, 2.2 + $book['pages'] / 190 ) ) : 3.4;
+			// On the spine: the title without its subtitle or a bracketed second title.
+			$short = trim( preg_replace( '/:.*$|\s*\(.*\)$/', '', $book['title'] ) );
+			$short = '' !== trim( $short ) ? $short : $book['title'];
 			?>
-		<li class="book" data-shelf="<?php echo esc_attr( $book['shelf'] ); ?>" data-part="<?php echo esc_attr( $shelf ? $shelf['part'] : 'paper' ); ?>" data-order="<?php echo (int) $book['order']; ?>" data-rating="<?php echo (int) $book['rating']; ?>" data-title="<?php echo esc_attr( preg_replace( '/^(the|a|an)\s+/i', '', $book['title'] ) ); ?>" data-author="<?php echo esc_attr( jb_book_surname( $book['author'] ) ); ?>" style="--h:<?php echo esc_attr( 78 + $hash % 23 ); ?>%;--w:<?php echo esc_attr( min( 3.6, 2.2 + strlen( $book['title'] ) / 40 + ( $hash >> 5 ) % 5 / 10 ) ); ?>rem">
-			<a class="book__link" href="<?php echo esc_url( jb_book_url( $book, $data['tag'] ) ); ?>" target="_blank" rel="noopener<?php echo $data['tag'] ? ' sponsored' : ''; ?>">
-				<span class="book__title"><?php echo esc_html( $book['title'] ); ?></span>
+		<li class="book" data-shelf="<?php echo esc_attr( $book['shelf'] ); ?>" data-part="<?php echo esc_attr( $shelf ? $shelf['part'] : 'paper' ); ?>" data-order="<?php echo (int) $book['order']; ?>" data-year="<?php echo (int) $book['year']; ?>" data-pages="<?php echo (int) $book['pages']; ?>" data-series="<?php echo esc_attr( $book['series'] ); ?>" data-num="<?php echo esc_attr( (string) $book['num'] ); ?>" data-title="<?php echo esc_attr( preg_replace( '/^(the|a|an)\s+/i', '', $book['title'] ) ); ?>" data-author="<?php echo esc_attr( jb_book_surname( $book['author'] ) ); ?>" style="--h:<?php echo esc_attr( 84 + $hash % 17 ); ?>%;--w:<?php echo esc_attr( round( $width, 2 ) ); ?>rem">
+			<a class="book__link" href="<?php echo esc_url( jb_book_url( $book, '' ) ); ?>" target="_blank" rel="noopener">
+				<span class="book__title"><?php echo esc_html( $short ); ?></span>
 				<span class="book__author"><?php echo esc_html( $book['author'] ); ?></span>
+				<?php if ( $book['series'] && $book['num'] && floor( $book['num'] ) == $book['num'] ) : // phpcs:ignore Universal.Operators.StrictComparisons ?>
+				<span class="book__num" aria-hidden="true"><?php echo esc_html( (string) floor( $book['num'] ) ); ?></span>
+				<?php endif; ?>
 			</a>
-			<span class="book__more">
-				<span class="book__card-title" aria-hidden="true"><strong><?php echo esc_html( $book['title'] ); ?></strong> <?php echo esc_html( $book['author'] ); ?></span>
-				<?php if ( $book['rating'] ) : ?>
-					<?php /* translators: %d: 1 to 5. */ ?>
-				<span class="book__rating" title="<?php echo esc_attr( sprintf( __( 'My rating: %d out of 5', 'jb-toybox' ), $book['rating'] ) ); ?>"><span aria-hidden="true"><?php echo esc_html( str_repeat( '★', $book['rating'] ) . str_repeat( '☆', 5 - $book['rating'] ) ); ?></span><span class="screen-reader-text"><?php echo esc_html( sprintf( __( 'My rating: %d out of 5', 'jb-toybox' ), $book['rating'] ) ); ?></span></span>
-				<?php endif; ?>
-				<?php if ( $shelf ) : ?>
-				<span class="book__shelf t-readout"><?php echo esc_html( $shelf['label'] ); ?></span>
-				<?php endif; ?>
-				<?php if ( $book['note'] ) : ?>
-				<span class="book__note"><?php echo esc_html( $book['note'] ); ?></span>
-				<?php endif; ?>
-				<span class="book__go t-readout"><?php echo $data['tag'] && $book['asin'] ? esc_html__( 'On Amazon ↗', 'jb-toybox' ) : esc_html__( 'On Audible ↗', 'jb-toybox' ); ?></span>
-			</span>
+			<div class="book__inside" hidden>
+				<div class="book__page book__page--left">
+					<p class="book__kicker t-readout"><?php echo esc_html( $shelf ? $shelf['label'] : '' ); ?></p>
+					<h2 class="book__heading"><?php echo esc_html( $book['title'] ); ?></h2>
+					<p class="book__by"><?php echo esc_html( $book['author'] ); ?></p>
+					<?php if ( $book['note'] ) : ?>
+					<dl class="book__facts">
+						<?php if ( $book['series'] ) : ?>
+						<div><dt><?php esc_html_e( 'Series', 'jb-toybox' ); ?></dt><dd><?php echo esc_html( $book['series'] . ( $book['num'] && floor( $book['num'] ) == $book['num'] ? ', book ' . (int) $book['num'] : '' ) ); // phpcs:ignore Universal.Operators.StrictComparisons ?></dd></div>
+						<?php endif; ?>
+						<?php if ( $book['year'] ) : ?>
+						<div><dt><?php esc_html_e( 'First published', 'jb-toybox' ); ?></dt><dd><?php echo (int) $book['year']; ?></dd></div>
+						<?php endif; ?>
+						<?php if ( $book['pages'] ) : ?>
+						<?php /* translators: %s: number of pages. */ ?>
+						<div><dt><?php esc_html_e( 'Length', 'jb-toybox' ); ?></dt><dd><?php echo esc_html( sprintf( __( 'About %s pages in print', 'jb-toybox' ), number_format_i18n( $book['pages'] ) ) ); ?></dd></div>
+						<?php endif; ?>
+					</dl>
+					<?php endif; ?>
+				</div>
+				<div class="book__page book__page--right">
+					<?php if ( $book['note'] ) : ?>
+					<div class="book__note"><?php echo wp_kses_post( wpautop( esc_html( $book['note'] ) ) ); ?></div>
+					<?php else : ?>
+					<dl class="book__facts">
+						<?php if ( $book['series'] ) : ?>
+						<div><dt><?php esc_html_e( 'Series', 'jb-toybox' ); ?></dt><dd><?php echo esc_html( $book['series'] . ( $book['num'] && floor( $book['num'] ) == $book['num'] ? ', book ' . (int) $book['num'] : '' ) ); // phpcs:ignore Universal.Operators.StrictComparisons ?></dd></div>
+						<?php endif; ?>
+						<?php if ( $book['year'] ) : ?>
+						<div><dt><?php esc_html_e( 'First published', 'jb-toybox' ); ?></dt><dd><?php echo (int) $book['year']; ?></dd></div>
+						<?php endif; ?>
+						<?php if ( $book['pages'] ) : ?>
+						<?php /* translators: %s: number of pages. */ ?>
+						<div><dt><?php esc_html_e( 'Length', 'jb-toybox' ); ?></dt><dd><?php echo esc_html( sprintf( __( 'About %s pages in print', 'jb-toybox' ), number_format_i18n( $book['pages'] ) ) ); ?></dd></div>
+						<?php endif; ?>
+					</dl>
+					<?php endif; ?>
+					<p class="book__links">
+						<a class="btn" href="<?php echo esc_url( jb_book_url( $book, '' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Listen on Audible ↗', 'jb-toybox' ); ?></a>
+						<a class="btn btn--small" href="<?php echo esc_url( jb_book_amazon_url( $book, $tag ) ); ?>" target="_blank" rel="noopener<?php echo $tag ? ' sponsored' : ''; ?>"><?php esc_html_e( 'Find it on Amazon ↗', 'jb-toybox' ); ?></a>
+					</p>
+				</div>
+			</div>
 		</li>
 		<?php endforeach; ?>
 	</ol>
-	<?php if ( $data['tag'] ) : ?>
-	<p class="books__disclosure"><?php esc_html_e( 'Book links are Amazon affiliate links. If you buy one or start an Audible trial through them, I may earn a small commission. It costs you nothing extra.', 'jb-toybox' ); ?></p>
+	<?php if ( $tag ) : ?>
+	<p class="books__disclosure"><?php esc_html_e( 'The Amazon links are affiliate links. If you buy something through one, I may earn a small commission. It costs you nothing extra.', 'jb-toybox' ); ?></p>
 	<?php endif; ?>
 </section>
 	<?php

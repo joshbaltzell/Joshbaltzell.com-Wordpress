@@ -1,19 +1,19 @@
 /* The Books page (inc/books.php, books.js). Without script, and in List view, it is a grid of plain cards with a
-   coloured edge for the shelf. Shelf view stands every book up as a spine on wooden shelves; pointing at one (or
-   focusing it, or a first tap on a touch screen) lifts it and shows a card with the details. */
-.books{--row:15rem;--board:.9rem;width:100%;max-width:calc(var(--page) + 2 * var(--gutter));margin:var(--space-6) auto var(--space-12);padding-inline:var(--gutter)}
-.books [data-part="night"]{--c:var(--part-night);--on:var(--on-night)}
-.books [data-part="ember"]{--c:var(--part-ember);--on:var(--on-ember)}
-.books [data-part="straw"]{--c:var(--part-straw);--on:var(--on-straw)}
-.books [data-part="slate"]{--c:var(--part-slate);--on:var(--on-slate)}
-.books [data-part="olive"]{--c:var(--part-olive);--on:var(--on-olive)}
-.books [data-part="moss"]{--c:var(--part-moss);--on:var(--on-moss)}
-.books [data-part="paper"]{--c:var(--part-paper);--on:var(--on-paper)}
-.books .screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+   coloured edge for the shelf. Shelf view stands every book up as a spine on wooden shelves: thickness from its
+   page count, a series standing together over a label on the shelf edge. Clicking a book opens it in a dialog. */
+.books{--row:21rem;--board:1rem;width:100%;max-width:calc(var(--page) + 2 * var(--gutter));margin:var(--space-6) auto var(--space-12);padding-inline:var(--gutter)}
+:is(.books,.book-open) [data-part="night"],.book-open[data-part="night"]{--c:var(--part-night);--on:var(--on-night)}
+:is(.books,.book-open) [data-part="ember"],.book-open[data-part="ember"]{--c:var(--part-ember);--on:var(--on-ember)}
+:is(.books,.book-open) [data-part="straw"],.book-open[data-part="straw"]{--c:var(--part-straw);--on:var(--on-straw)}
+:is(.books,.book-open) [data-part="slate"],.book-open[data-part="slate"]{--c:var(--part-slate);--on:var(--on-slate)}
+:is(.books,.book-open) [data-part="olive"],.book-open[data-part="olive"]{--c:var(--part-olive);--on:var(--on-olive)}
+:is(.books,.book-open) [data-part="moss"],.book-open[data-part="moss"]{--c:var(--part-moss);--on:var(--on-moss)}
+:is(.books,.book-open) [data-part="paper"],.book-open[data-part="paper"]{--c:var(--part-paper);--on:var(--on-paper)}
 
 .books__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3) var(--space-6);margin-bottom:var(--space-3)}
 .books__chips .topic{gap:var(--space-1);cursor:pointer}
 .books__chips .topic[data-part]::before{content:"";width:.7em;height:.7em;border:var(--outline-hair) solid var(--ink);border-radius:2px;background:var(--c)}
+.books__chips .topic.is-on[data-part]::before{border-color:var(--ground)}
 .books__n{font-family:var(--font-mono);font-size:var(--text-readout);opacity:.7}
 .books__tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3)}
 .books__sort{display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-small)}
@@ -24,44 +24,81 @@
 .books__disclosure{margin-top:var(--space-6);color:var(--ink-muted);font-size:var(--text-small)}
 
 /* ---- list (the default) ---- */
-.books__list{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:var(--space-3);margin:0;padding:0;list-style:none}
-.book[hidden]{display:none!important}
-.book{display:grid;align-content:start;gap:var(--space-2);padding:var(--space-3) var(--space-3) var(--space-3) var(--space-4);border:var(--outline-fine) solid var(--ink);border-left:var(--space-2) solid var(--c);border-radius:var(--radius-sm);background:var(--ground-raised)}
-.book__link{display:grid;gap:var(--space-half);color:var(--ink);text-decoration:none}
+.books__list,.bookset__books{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:var(--space-3);margin:0;padding:0;list-style:none}
+.book[hidden],.bookset[hidden]{display:none!important}
+.book{display:grid;align-content:start;padding:var(--space-3) var(--space-3) var(--space-3) var(--space-4);border:var(--outline-fine) solid var(--ink);border-left:var(--space-2) solid var(--c);border-radius:var(--radius-sm);background:var(--ground-raised)}
+.book__link{position:relative;display:grid;gap:var(--space-half);color:var(--ink);text-decoration:none}
 .book__link:hover .book__title{text-decoration:underline;text-underline-offset:.2em}
 .book__title{font-family:var(--font-display);font-weight:var(--weight-bold);line-height:var(--leading-ui)}
 .book__author{color:var(--ink-muted);font-size:var(--text-small)}
-.book__more{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-3);font-size:var(--text-small)}
-.book__card-title{display:none}
-.book__rating{color:var(--ink);letter-spacing:.08em}
-.book__shelf,.book__go{color:var(--ink-muted)}
-.book__note{flex-basis:100%;font-style:italic}
-.books:not(.books--shelf) .book__go{display:none}
+.book__num{position:absolute;top:0;right:0;min-width:1.6em;padding:0 .3em;border:var(--outline-hair) solid currentColor;border-radius:var(--radius-full);font-family:var(--font-mono);font-size:var(--text-readout);text-align:center}
+.bookset{grid-column:1/-1;display:flex;flex-direction:column-reverse;gap:var(--space-2)}
+.bookset__plate{color:var(--ink-muted)}
 
 /* ---- shelf ---- */
-.books--shelf .books__list{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 3px;padding:0 var(--space-3);
+.books--shelf .books__list{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 4px;padding:0 var(--space-4);
   background:repeating-linear-gradient(to bottom,transparent 0 var(--row),var(--ink) var(--row) calc(var(--row) + 2px),var(--part-straw) calc(var(--row) + 2px) calc(var(--row) + var(--board) - 2px),var(--ink) calc(var(--row) + var(--board) - 2px) calc(var(--row) + var(--board)));
   border-inline:var(--outline-part) solid var(--ink);border-radius:var(--radius-sm) var(--radius-sm) 0 0;box-shadow:inset 0 var(--space-2) var(--space-4) calc(-1 * var(--space-2)) rgb(0 0 0 / .15)}
+.books--shelf .bookset{display:contents}
+.books--shelf .bookset__books{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 2px;position:relative;margin-inline:var(--space-2)}
+.books--shelf .bookset__plate{display:none}
+.books--shelf .bookset__books::after{content:attr(data-plate);position:absolute;left:50%;bottom:calc(var(--board) * .12);translate:-50% 0;max-width:100%;padding:0 var(--space-2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  border:var(--outline-hair) solid var(--ink);border-radius:2px;background:var(--part-paper);color:var(--on-paper);font-family:var(--font-mono);font-size:.62rem;line-height:calc(var(--board) * .72);pointer-events:none}
 .books--shelf .book{position:relative;display:flex;align-items:flex-end;height:var(--row);margin-bottom:var(--board);padding:0;border:0;background:none}
-.books--shelf .book__link{writing-mode:vertical-rl;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:var(--space-2);
-  box-sizing:border-box;height:var(--h);width:var(--w);padding:var(--space-3) 0;overflow:hidden;
-  border:var(--outline-fine) solid var(--ink);border-bottom:0;border-radius:3px 3px 0 0;
-  background:linear-gradient(to bottom,transparent 7%,color-mix(in srgb,var(--on) 35%,transparent) 7% 8.5%,transparent 8.5% 91.5%,color-mix(in srgb,var(--on) 35%,transparent) 91.5% 93%,transparent 93%),
+.books--shelf .book__link{writing-mode:vertical-rl;display:flex;flex-direction:row;justify-content:space-between;align-items:stretch;gap:var(--space-3);
+  box-sizing:border-box;height:var(--h);width:var(--w);padding:var(--space-4) var(--space-1);overflow:hidden;
+  border:var(--outline-fine) solid var(--ink);border-bottom:0;border-radius:4px 4px 0 0;
+  background:linear-gradient(to bottom,transparent 5%,color-mix(in srgb,var(--on) 35%,transparent) 5% 6.2%,transparent 6.2% 93.8%,color-mix(in srgb,var(--on) 35%,transparent) 93.8% 95%,transparent 95%),
     linear-gradient(to right,rgb(0 0 0 / .14),transparent 22%,transparent 70%,rgb(0 0 0 / .18)),var(--c);
-  color:var(--on);transition:translate var(--dur-quick,.15s) var(--ease-out)}
-.books--shelf .book__title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--text-small);line-height:1}
-.books--shelf .book__author{flex-shrink:0;max-height:38%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:inherit;opacity:.8;font-family:var(--font-mono);font-size:.62rem;line-height:1}
-.books--shelf .book:nth-child(7n+3) .book__link{rotate:-2.5deg;transform-origin:0 100%}
-.books--shelf .book:hover .book__link,.books--shelf .book:focus-within .book__link,.books--shelf .book.is-out .book__link{translate:0 calc(-1 * var(--space-3));rotate:0deg}
+  color:var(--on);cursor:pointer;transition:translate var(--dur-quick,.15s) var(--ease-out)}
+.books--shelf .book__title{overflow:hidden;font-size:1.05rem;line-height:1.05;text-align:start;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.books--shelf .book__author{flex-shrink:0;max-height:34%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:inherit;opacity:.85;font-family:var(--font-mono);font-size:.7rem;line-height:1.2}
+.books--shelf .book__num{position:static;writing-mode:horizontal-tb;align-self:center;min-width:0;padding:0;border:0;font-size:.7rem;opacity:.85}
+.books--shelf .book__link:has(.book__num) .book__author{display:none}
+.books--shelf .book:nth-child(9n+4) .book__link{rotate:-2deg;transform-origin:0 100%}
+.books--shelf .book:hover .book__link,.books--shelf .book:focus-within .book__link{translate:0 calc(-1 * var(--space-3));rotate:0deg}
 .books--shelf .book__link:focus-visible{outline:var(--outline-part) solid var(--accent);outline-offset:2px}
+@media (max-width:599px){.books{--row:16rem;--board:.85rem}.books--shelf .books__list{padding:0 var(--space-2)}.books--shelf .book__title{font-size:.9rem}}
 
-.books--shelf .book__more{position:absolute;z-index:5;left:50%;bottom:calc(var(--h) + var(--space-5));translate:calc(-50% + var(--nudge,0px)) 0;width:15rem;display:none;
-  flex-direction:column;align-items:flex-start;gap:var(--space-1);padding:var(--space-3);border:var(--outline-fine) solid var(--ink);border-radius:var(--radius-sm);background:var(--ground-raised);box-shadow:var(--edge-rest);pointer-events:none}
-.books--shelf .book:hover .book__more,.books--shelf .book:focus-within .book__more,.books--shelf .book.is-out .book__more{display:flex}
-.books--shelf .book__card-title{display:block;line-height:var(--leading-ui)}
-.books--shelf .book__card-title strong{display:block;font-family:var(--font-display)}
-.books--shelf .book__shelf{display:none}
-
-@media (max-width:599px){.books{--row:12rem;--board:.75rem}.books--shelf .books__list{padding:0 var(--space-2)}}
-@media (prefers-reduced-motion:reduce){.books--shelf .book__link{transition:none}}
-.books__chips .topic.is-on[data-part]::before{border-color:var(--ground)}
+/* ---- the open book ---- */
+.book-open{width:min(56rem,calc(100vw - 2 * var(--space-4)));max-width:none;max-height:calc(100dvh - 2 * var(--space-4));padding:0;border:0;background:none;overflow:visible;color:var(--ink)}
+.book-open::backdrop{background:rgb(0 0 0 / .55)}
+.book-open__book{position:relative;perspective:1800px}
+.book-open__spread{display:grid;grid-template-columns:1fr 1fr;min-height:22rem;max-height:calc(100dvh - 6rem);overflow:auto;border:var(--outline-part) solid var(--ink);border-radius:var(--radius-sm);
+  background:linear-gradient(to right,var(--ground-raised) 0 calc(50% - 1.2rem),color-mix(in srgb,var(--ink) 14%,var(--ground-raised)) 50%,var(--ground-raised) calc(50% + 1.2rem));
+  box-shadow:0 0 0 var(--space-2) var(--c),0 0 0 calc(var(--space-2) + var(--outline-part)) var(--ink),var(--edge-rest)}
+.book__page{padding:var(--space-8) var(--space-8) var(--space-6)}
+.book__kicker{margin:0 0 var(--space-3);color:var(--ink-muted)}
+.book__heading{margin:0;font-family:var(--font-display);font-size:var(--text-tile,1.6rem);line-height:var(--leading-tile,1.1)}
+.book__by{margin:var(--space-2) 0 var(--space-6);font-size:var(--text-lead);color:var(--ink-muted)}
+.book__facts{display:grid;gap:var(--space-2);margin:0;font-size:var(--text-small)}
+.book__facts div{display:grid;grid-template-columns:8rem 1fr;gap:var(--space-2)}
+.book__facts dt{color:var(--ink-muted);font-family:var(--font-mono);font-size:var(--text-readout)}
+.book__facts dd{margin:0}
+.book__page--right{display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-6)}
+.book__note{font-size:var(--text-body,1rem);line-height:var(--leading-body,1.6)}
+.book__note p{margin:0 0 var(--space-3)}
+.book__links{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin:auto 0 0}
+.book-open__cover{position:absolute;top:0;right:0;bottom:0;width:50%;display:flex;flex-direction:column;justify-content:center;gap:var(--space-3);padding:var(--space-8);
+  border:var(--outline-part) solid var(--ink);border-radius:var(--radius-sm);background:linear-gradient(to right,rgb(0 0 0 / .2),transparent 8%),var(--c);color:var(--on);
+  transform-origin:0 50%;backface-visibility:hidden;pointer-events:none}
+.book-open__cover-title{font-family:var(--font-display);font-size:var(--text-tile,1.6rem);font-weight:var(--weight-bold);line-height:1.1}
+.book-open__cover-by{font-family:var(--font-mono);font-size:var(--text-readout)}
+.book-open__close{position:absolute;top:calc(-1 * var(--space-10,2.5rem));right:0}
+.book-open .book__page--left{transition:opacity .25s .65s}
+.book-open:not(.is-open) .book__page--left{opacity:0}
+.book-open.is-open .book-open__cover{transform:rotateY(-180deg)}
+@media (prefers-reduced-motion:no-preference){
+  .book-open__book{transition:translate 1s cubic-bezier(.45,.05,.25,1) .15s}
+  .book-open:not(.is-open) .book-open__book{translate:-25% 0}
+  .book-open__cover{transition:transform 1.1s cubic-bezier(.45,.05,.25,1) .15s}
+}
+@media (prefers-reduced-motion:reduce){.book-open__cover{display:none}.book-open .book__page--left{transition:none;opacity:1}}
+@media (max-width:699px){
+  .book-open__spread{grid-template-columns:1fr;background:var(--ground-raised)}
+  .book__page{padding:var(--space-6) var(--space-5) var(--space-4)}
+  .book__page--right{padding-top:0}
+  .book-open__cover{width:100%}
+  .book-open:not(.is-open) .book-open__book{translate:0 0}
+  .book-open .book__page--left{transition-delay:.2s}
+}
