@@ -21,7 +21,7 @@
 .books__view{display:inline-flex;gap:var(--space-1)}
 .books__view [aria-pressed="true"]{background:var(--ink);color:var(--ground)}
 .books__status{margin:0 0 var(--space-4);color:var(--ink-muted)}
-.books__disclosure{margin-top:var(--space-6);color:var(--ink-muted);font-size:var(--text-small)}
+.books__credit,.books__disclosure{margin-top:var(--space-6);color:var(--ink-muted);font-size:var(--text-small)}
 
 /* ---- list (the default) ---- */
 .books__list,.bookset__books{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:var(--space-3);margin:0;padding:0;list-style:none}
@@ -104,6 +104,11 @@
   border:var(--outline-part) solid var(--ink);color:var(--on);
   background:linear-gradient(to right,rgb(0 0 0 / .3),rgb(0 0 0 / .06) 3%,transparent 5%,rgb(0 0 0 / .16) 5.4%,rgb(255 255 255 / .07) 6.2%,transparent 7.4%),var(--c)}
 .book-open__front::before{content:"";position:absolute;inset:var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 7%);border:var(--outline-hair) solid color-mix(in srgb,var(--on) 40%,transparent);border-radius:2px}
+/* The cover picture, when Open Library has one, over the lettered cover; the hinge shading stays on top. */
+.book-open__art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s var(--ease-out)}
+.book-open__art.is-in{opacity:1}
+.book-open__front.has-art::before{inset:0;border:0;border-radius:0;z-index:1;background:linear-gradient(to right,rgb(0 0 0 / .32),rgb(0 0 0 / .06) 3%,transparent 5%,rgb(0 0 0 / .18) 5.4%,rgb(255 255 255 / .1) 6.2%,transparent 7.4%)}
+.book-open__front .book-open__dark{z-index:2}
 .book-open__series{font-family:var(--font-mono);font-size:var(--text-readout);letter-spacing:.04em;opacity:.85}
 .book-open__cover-title{font-family:var(--font-display);font-size:clamp(1.6rem,3vw,2.3rem);font-weight:var(--weight-bold);line-height:1.08;text-wrap:balance}
 .book-open__cover-by{font-family:var(--font-mono);font-size:var(--text-readout)}

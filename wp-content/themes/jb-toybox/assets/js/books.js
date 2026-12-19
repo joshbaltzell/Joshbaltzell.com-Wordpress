@@ -115,13 +115,22 @@
 
   // The cover: what it says on the front, in the dialog and on the book in flight.
   function front(el, b) {
-    el.textContent = '';
+    el.textContent = ''; el.classList.remove('has-art');
     var num = b.querySelector('.book__num'), kick = b.querySelector('.book__kicker');
     [['book-open__series', num ? num.textContent : kick ? kick.textContent : ''],
      ['book-open__cover-title', b.querySelector('.book__heading').textContent],
      ['book-open__cover-by', b.querySelector('.book__by').textContent]].forEach(function (x) {
       var s = document.createElement('span'); s.className = x[0]; s.textContent = x[1]; el.appendChild(s);
     });
+    // The real cover from Open Library, if the book has one: fetched only now, when the book is opened.
+    if (b.dataset.cover) {
+      var img = new Image();
+      img.className = 'book-open__art'; img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      img.onload = function () { img.classList.add('is-in'); el.classList.add('has-art'); };
+      img.onerror = function () { img.remove(); };
+      img.src = b.dataset.cover;
+      el.appendChild(img);
+    }
     var d = document.createElement('span'); d.className = 'book-open__dark'; el.appendChild(d);
     return d;
   }
@@ -238,7 +247,10 @@
     then(flight(g, false), function () {
       if (state !== 'opening') return;
       fly.hidden = true; dlg.classList.remove('is-flying');
-      then(swing(true), function () { if (state === 'opening') state = 'open'; });
+      // If the cover picture is still on its way, hold the closed book a moment (never long) so you see it.
+      var art = frontEl.querySelector('.book-open__art'), held = false;
+      function go() { if (held || state !== 'opening') return; held = true; then(swing(true), function () { if (state === 'opening') state = 'open'; }); }
+      if (art && !art.complete) { art.addEventListener('load', go); art.addEventListener('error', go); later(go, 450); } else go();
     });
   }
 
@@ -293,6 +305,15 @@
     });
   }
 
+  // Resting the pointer on a spine starts fetching its cover picture, so it is there when the book turns round.
+  var rest = 0, fetched = {};
+  list.addEventListener('pointerover', function (e) {
+    var bk = e.target.closest && e.target.closest('.book');
+    clearTimeout(rest);
+    if (!bk || !bk.dataset.cover || fetched[bk.dataset.cover]) return;
+    rest = setTimeout(function () { var i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = bk.dataset.cover; fetched[bk.dataset.cover] = 1; }, 150);
+  });
+  list.addEventListener('pointerout', function () { clearTimeout(rest); });
   list.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('.book__link');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
@@ -323,10 +344,14 @@
       var tw = textWidth(t.textContent, t), aw = textWidth(au.textContent, au);
       var tLine = parseFloat(tcs.lineHeight) || 18, aLine = parseFloat(acs.lineHeight) || 12, gap = parseFloat(cs.rowGap) || 4;
       var need = Math.max(tw, aw) + padB, base = row * (+b.dataset.h || .9), lines = need > maxH && tw + padB > maxH ? 2 : 1;
-      b.style.setProperty('--h', Math.min(maxH, Math.max(base, need)).toFixed(1) + 'px');
+      b.dataset.hNow = Math.min(maxH, Math.max(base, need));
       var fit = lines * tLine + gap + aLine + padI;
       if (fit > a.getBoundingClientRect().width) b.style.setProperty('--w', fit.toFixed(1) + 'px');
     });
+    // A series stands at one height: the tallest any of its books needs.
+    var tall = {};
+    books.forEach(function (b) { var k = b.dataset.series; if (k) tall[k] = Math.max(tall[k] || 0, +b.dataset.hNow); });
+    books.forEach(function (b) { b.style.setProperty('--h', (b.dataset.series ? tall[b.dataset.series] : +b.dataset.hNow).toFixed(1) + 'px'); });
   }
   var rs = 0;
   window.addEventListener('resize', function () { cancelAnimationFrame(rs); rs = requestAnimationFrame(size); });

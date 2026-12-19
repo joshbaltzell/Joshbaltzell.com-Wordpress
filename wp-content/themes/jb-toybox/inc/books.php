@@ -193,6 +193,7 @@ function jb_books_from_rows( $rows, $prior = array() ) {
 			'num'    => $num ? $num : ( $old['num'] ?? 0 ),
 			'pages'  => $pages ? $pages : ( $old['pages'] ?? 0 ),
 			'year'   => $year ? $year : ( $old['year'] ?? 0 ),
+			'cover'  => (int) $col( $row, 'cover' ) ? (int) $col( $row, 'cover' ) : ( $old['cover'] ?? 0 ),
 		);
 	}
 	if ( ! $books ) {
@@ -260,13 +261,24 @@ function jb_book_amazon_url( $book, $tag ) {
 }
 
 /**
+ * A book's cover picture on Open Library, by its cover number. It is loaded from Open Library, as they ask, and
+ * only when a reader opens the book (books.js). default=false makes a missing cover fail rather than show a blank.
+ *
+ * @param int $id Open Library cover number.
+ * @return string
+ */
+function jb_book_cover_url( $id ) {
+	return 'https://covers.openlibrary.org/b/id/' . (int) $id . '-L.jpg?default=false';
+}
+
+/**
  * Every book with the fields added since the list began, so older saved lists still work.
  *
  * @param array $book Book.
  * @return array
  */
 function jb_book_defaults( $book ) {
-	return wp_parse_args( $book, array( 'title' => '', 'author' => '', 'link' => '', 'asin' => '', 'order' => 0, 'shelf' => '', 'note' => '', 'summary' => '', 'series' => '', 'num' => 0, 'pages' => 0, 'year' => 0 ) );
+	return wp_parse_args( $book, array( 'title' => '', 'author' => '', 'link' => '', 'asin' => '', 'order' => 0, 'shelf' => '', 'note' => '', 'summary' => '', 'series' => '', 'num' => 0, 'pages' => 0, 'year' => 0, 'cover' => 0 ) );
 }
 
 /* ───────── Pages → Book list ───────── */
@@ -319,6 +331,7 @@ function jb_books_admin_post() {
 			$data['books'][ $i ]['num']    = max( 0, (float) ( $posted[ $i ]['num'] ?? 0 ) );
 			$data['books'][ $i ]['pages']  = max( 0, (int) ( $posted[ $i ]['pages'] ?? 0 ) );
 			$data['books'][ $i ]['year']   = max( 0, (int) ( $posted[ $i ]['year'] ?? 0 ) );
+			$data['books'][ $i ]['cover']  = max( 0, (int) ( $posted[ $i ]['cover'] ?? 0 ) );
 		}
 		$data['tag'] = preg_replace( '/[^A-Za-z0-9_-]/', '', wp_unslash( $_POST['jb_books_tag'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$msg         = 'ok:' . __( 'Saved.', 'jb-toybox' );
@@ -380,7 +393,7 @@ function jb_books_admin() {
 			</h2>
 			<p class="description"><?php esc_html_e( 'Series and book number group books together on the page. Pages set how thick a spine is. Pages and years came from Open Library; fix any that look wrong. The note shows inside the open book; leave a blank line between paragraphs.', 'jb-toybox' ); ?></p>
 			<table class="widefat striped">
-				<thead><tr><th><?php esc_html_e( 'Book', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Series', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Book #', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Pages', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Year', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'What it\'s about', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'Your note (optional)', 'jb-toybox' ); ?></th></tr></thead>
+				<thead><tr><th><?php esc_html_e( 'Book', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Series', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Book #', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Pages', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Year', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Cover #', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'What it\'s about', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'Your note (optional)', 'jb-toybox' ); ?></th></tr></thead>
 				<tbody>
 				<?php
 				foreach ( $data['books'] as $i => $book ) :
@@ -399,6 +412,7 @@ function jb_books_admin() {
 						<td><input name="<?php echo esc_attr( $n ); ?>[num]" value="<?php echo $book['num'] ? esc_attr( $book['num'] ) : ''; ?>" size="3" inputmode="decimal"></td>
 						<td><input name="<?php echo esc_attr( $n ); ?>[pages]" value="<?php echo $book['pages'] ? (int) $book['pages'] : ''; ?>" size="4" inputmode="numeric"></td>
 						<td><input name="<?php echo esc_attr( $n ); ?>[year]" value="<?php echo $book['year'] ? (int) $book['year'] : ''; ?>" size="4" inputmode="numeric"></td>
+						<td><input name="<?php echo esc_attr( $n ); ?>[cover]" value="<?php echo $book['cover'] ? (int) $book['cover'] : ''; ?>" size="8" inputmode="numeric"><?php if ( $book['cover'] ) : ?><br><a href="<?php echo esc_url( jb_book_cover_url( $book['cover'] ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'see it', 'jb-toybox' ); ?></a><?php endif; ?></td>
 						<td><textarea name="<?php echo esc_attr( $n ); ?>[summary]" rows="3" class="large-text"><?php echo esc_textarea( $book['summary'] ); ?></textarea></td>
 						<td><textarea name="<?php echo esc_attr( $n ); ?>[note]" rows="<?php echo $book['note'] ? 4 : 1; ?>" class="large-text"><?php echo esc_textarea( $book['note'] ); ?></textarea></td>
 					</tr>
@@ -476,14 +490,18 @@ function jb_books_shelf() {
 		<?php
 		foreach ( $books as $book ) :
 			$shelf = $shelves[ $book['shelf'] ] ?? null;
-			// Thickness comes from the page count; height varies a little by title, so it stays the same each visit.
-			$hash  = crc32( $book['title'] );
+			// Thickness comes from the page count; height varies a little by title (by series name for a series, so a
+			// set stands at one height), so it stays the same each visit.
+			$hash  = crc32( $book['series'] ? $book['series'] : $book['title'] );
 			$width = $book['pages'] ? min( 5.4, max( 2.9, 2.2 + $book['pages'] / 190 ) ) : 3.4;
-			// On the spine: the title without its subtitle or a bracketed second title.
+			// On the spine: the title without its subtitle or a bracketed second title, unless the part before the
+			// colon is just the series name ("Commune: Book Two"), when the whole title is kept.
 			$short = trim( preg_replace( '/:.*$|\s*\(.*\)$/', '', $book['title'] ) );
-			$short = '' !== trim( $short ) ? $short : $book['title'];
+			if ( '' === $short || ( $book['series'] && 0 === strcasecmp( $short, $book['series'] ) && false !== strpos( $book['title'], ':' ) ) ) {
+				$short = trim( preg_replace( '/\s*\(.*\)$/', '', $book['title'] ) );
+			}
 			?>
-		<li class="book" data-shelf="<?php echo esc_attr( $book['shelf'] ); ?>" data-part="<?php echo esc_attr( $shelf ? $shelf['part'] : 'paper' ); ?>" data-order="<?php echo (int) $book['order']; ?>" data-year="<?php echo (int) $book['year']; ?>" data-pages="<?php echo (int) $book['pages']; ?>" data-series="<?php echo esc_attr( $book['series'] ); ?>" data-num="<?php echo esc_attr( (string) $book['num'] ); ?>" data-title="<?php echo esc_attr( preg_replace( '/^(the|a|an)\s+/i', '', $book['title'] ) ); ?>" data-author="<?php echo esc_attr( jb_book_surname( $book['author'] ) ); ?>" data-h="<?php echo esc_attr( ( 84 + $hash % 17 ) / 100 ); ?>" style="--h:<?php echo esc_attr( 84 + $hash % 17 ); ?>%;--w:<?php echo esc_attr( round( $width, 2 ) ); ?>rem">
+		<li class="book" data-shelf="<?php echo esc_attr( $book['shelf'] ); ?>" data-part="<?php echo esc_attr( $shelf ? $shelf['part'] : 'paper' ); ?>" data-order="<?php echo (int) $book['order']; ?>" data-year="<?php echo (int) $book['year']; ?>" data-pages="<?php echo (int) $book['pages']; ?>" data-series="<?php echo esc_attr( $book['series'] ); ?>" data-num="<?php echo esc_attr( (string) $book['num'] ); ?>"<?php echo $book['cover'] ? ' data-cover="' . esc_url( jb_book_cover_url( $book['cover'] ) ) . '"' : ''; ?> data-title="<?php echo esc_attr( preg_replace( '/^(the|a|an)\s+/i', '', $book['title'] ) ); ?>" data-author="<?php echo esc_attr( jb_book_surname( $book['author'] ) ); ?>" data-h="<?php echo esc_attr( ( 84 + $hash % 17 ) / 100 ); ?>" style="--h:<?php echo esc_attr( 84 + $hash % 17 ); ?>%;--w:<?php echo esc_attr( round( $width, 2 ) ); ?>rem">
 			<a class="book__link" href="<?php echo esc_url( jb_book_url( $book, '' ) ); ?>" target="_blank" rel="noopener">
 				<span class="book__title"><?php echo esc_html( $short ); ?></span>
 				<span class="book__author"><?php echo esc_html( $book['author'] ); ?></span>
@@ -525,6 +543,10 @@ function jb_books_shelf() {
 		</li>
 		<?php endforeach; ?>
 	</ol>
+	<p class="books__credit"><?php
+		/* translators: %s: link to Open Library. */
+		printf( esc_html__( 'Cover pictures from %s.', 'jb-toybox' ), '<a href="https://openlibrary.org/">Open Library</a>' );
+	?></p>
 	<?php if ( $tag ) : ?>
 	<p class="books__disclosure"><?php esc_html_e( 'The Amazon links are affiliate links. If you buy something through one, I may earn a small commission. It costs you nothing extra.', 'jb-toybox' ); ?></p>
 	<?php endif; ?>

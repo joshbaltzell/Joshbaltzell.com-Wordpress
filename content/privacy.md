@@ -20,7 +20,7 @@ Some articles ask for a guess, like how many civilizations a patch of sky might 
 
 ## Kept in your browser
 
-A few settings are kept in your browser's storage and never sent anywhere: whether sound is on, whether you prefer the pile or the shelf, which posts have already counted you, and your guesses in articles.
+A few settings are kept in your browser's storage and never sent anywhere: whether sound is on, whether you prefer the pile or the shelf (and the bookshelf or list on the Books page), which posts have already counted you, and your guesses in articles.
 
 ## Comments
 
@@ -29,6 +29,8 @@ If you leave a comment, the site keeps what you typed in the form (your name, em
 ## Toys and embedded things
 
 The toys and games run in your browser. Some of them load pictures from other servers. A Patch of Sky, for example, loads NASA's picture from the Space Telescope Science Institute's image server, which sees that request.
+
+On the Books page, a book's cover picture comes from [Open Library](https://openlibrary.org/), which sees that request. Nothing is loaded from Open Library until you rest the pointer on a book or open it.
 
 ## Hosting
 
