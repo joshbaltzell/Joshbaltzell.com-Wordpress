@@ -6,7 +6,7 @@
        Kind:      Writing         Tags: none (like the pricing post)
        Excerpt:   the lead paragraph below
        Featured:  not set yet. poster-patch-of-sky-1-how-small-dark.jpg is a good fit once it's uploaded.
-       Toys:      patch-of-sky-1-how-small, -2-zoom-in, -3-old-light, -4-anyone-out-there, each v1 at 720px
+       Toys:      patch-of-sky-1-how-small, -2-zoom-in, -3-old-light, -4-anyone-out-there, each v2 at 720px (v1 was before the toy fixes)
        Full explorer: /play/patch-of-sky/   (upload dist/patch-of-sky.zip in Toy files as patch-of-sky)
      Every number below is from docs/research/patch-of-sky-facts.md in Browser-Games (branch roman-scale-prototype).
      Beyond the cluster, say "its light left X ago", never "X light-years away". -->
@@ -23,9 +23,9 @@ I built an explorer around that one picture, then cut it into four small toys, o
 
 Start with the size. Roman's picture is about two full Moons wide.[*](#size-note) The full Moon looks big when it rises, but it's a small thing in a very big sky.
 
-So how much sky is that? Press Play and keep pressing Enter. You'll see where Roman looked, then the sky around it filling up with Moons, then the whole sky cut into patches.
+So how much sky is that? Press Play and keep pressing Enter. You'll see where Roman looked, then the whole sky above the horizon filling up with Moons, then the whole sky cut into patches.
 
-[game name="A Patch of Sky 1: How small is it?" version="1" toy="patch-of-sky-1-how-small" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-1-how-small-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-1-how-small-dark.jpg" height="720" alt="The night sky in Horologium, with a small box where Roman looked and a full Moon beside it to scale" keys="{Enter} next | tap the map to look closer"]
+[game name="A Patch of Sky 1: How small is it?" version="2" toy="patch-of-sky-1-how-small" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-1-how-small-v2-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-1-how-small-v2-dark.jpg" height="720" alt="The night sky in Horologium, with a small box where Roman looked and a full Moon beside it to scale" keys="{Enter} next | tap the map to look closer"]
 
 Covering the whole sky takes about 200,000 full Moons. Cut it into patches the size of Roman's and you get about 70,000 of them. Roman's is the gold speck on the map.
 
@@ -37,7 +37,7 @@ From the ground, this patch looks empty. Roman sees it differently. Its picture 
 
 Zoom in anywhere you like. The readouts keep count of what's in view: how many galaxies, how many stars inside them, and how many Milky Ways would fit across.
 
-[game name="A Patch of Sky 2: Zoom in" version="1" toy="patch-of-sky-2-zoom-in" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-2-zoom-in-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-2-zoom-in-dark.jpg" height="720" alt="Roman's picture of Abell 3128, crowded with galaxies, with counts of the galaxies and stars in view" keys="{+} {−} zoom | arrows move | scroll or pinch"]
+[game name="A Patch of Sky 2: Zoom in" version="2" toy="patch-of-sky-2-zoom-in" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-2-zoom-in-v2-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-2-zoom-in-v2-dark.jpg" height="720" alt="Roman's picture of Abell 3128, crowded with galaxies, with counts of the galaxies and stars in view" keys="{+} {−} zoom | arrows move | scroll or pinch"]
 
 Nearly every smudge you passed is a galaxy, not a star. The whole picture holds about 300,000 of them. At the cluster's distance, about 130 Milky Ways would fit side by side across it.
 
@@ -51,7 +51,7 @@ Light is fast, but it isn't instant. Everything in this picture is seen as it wa
 
 Press Play and keep pressing Enter. The toy visits five objects in the picture, and a timeline shows when each one's light left. After the tour, tap any ring to see what it is and how old its light is.
 
-[game name="A Patch of Sky 3: Old light" version="1" toy="patch-of-sky-3-old-light" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-dark.jpg" height="720" alt="A ring around one object in Roman's picture, with a timeline running back to the Big Bang" keys="{Enter} next stop | tap a ring"]
+[game name="A Patch of Sky 3: Old light" version="2" toy="patch-of-sky-3-old-light" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v2-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v2-dark.jpg" height="720" alt="A ring around one object in Roman's picture, with a timeline running back to the Big Bang" keys="{Enter} next stop | tap a ring"]
 
 One star's light left around 1870. That star is in our own galaxy, so it's close. The cluster's light left about 800 million years ago. A second cluster, far behind it, sent its light about 4.5 billion years ago, around when the Sun formed. A galaxy seen through a gravitational lens sent its light about 9.2 billion years ago. And a quasar's light left 11.4 billion years ago. The universe is 13.8 billion years old.
 
@@ -67,7 +67,7 @@ The toy works through the odds one step at a time. The first steps are measured.
 
 Before you press Play, make a guess. How many civilizations ever reached space in this one patch? None? A few? Millions?
 
-[game name="A Patch of Sky 4: Is anyone out there?" version="1" toy="patch-of-sky-4-anyone-out-there" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-4-anyone-out-there-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-4-anyone-out-there-dark.jpg" height="720" alt="A chain of odds, from stars to planets to life to space travel, with the reader's guesses" keys="{←} {→} change the odds | {Enter} next"]
+[game name="A Patch of Sky 4: Is anyone out there?" version="2" toy="patch-of-sky-4-anyone-out-there" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-4-anyone-out-there-v2-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-4-anyone-out-there-v2-dark.jpg" height="720" alt="A chain of odds, from stars to planets to life to space travel, with the reader's guesses" keys="{←} {→} change the odds | {Enter} next"]
 
 The answer counts every civilization that ever reached space in this patch, over all of history, not the ones out there right now. Most of the steps are guesses, and the toy says so. Published guesses for them run from "almost certain" to 1 in a number with hundreds of zeros. Nudge one of them and watch how far the answer moves.
 
