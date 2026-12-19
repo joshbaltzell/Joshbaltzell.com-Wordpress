@@ -1,4 +1,4 @@
-/* The homepage's stack controls and the hatch beside the well. */
+/* The homepage's stack controls, "Most read" beside the well and the hatch under it. */
 [data-cabinet] .cabinet-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -69,8 +69,7 @@
 [data-cabinet] .cabinet-stack__hatch {
   display: flex;
   flex-direction: column;
-  align-items: end;
-  justify-content: end;
+  align-items: center;
 }
 
 [data-cabinet] .cabinet-stack__hatch .lever {
@@ -107,7 +106,8 @@
 }
 
 @media (min-width: 900px) {
-  [data-cabinet] .cabinet-stack {
+  /* "Most read" sits in a narrow column beside the well; without it the well takes the full width. */
+  [data-cabinet] .cabinet-stack:has(> .popular) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 10rem);
     column-gap: var(--space-4);
   }
@@ -121,7 +121,6 @@
     grid-row: 2;
   }
 
-  /* "Most read" and the hatch share the column beside the well: the list at the top, the lever at the bottom. */
   [data-cabinet] .cabinet-stack > .popular {
     grid-column: 2;
     grid-row: 2;
@@ -131,15 +130,10 @@
     margin-top: 0;
   }
 
+  /* The lever for more blocks waits under the pile, so it shows only once you reach the end of it. */
   [data-cabinet] .cabinet-stack__hatch {
-    grid-column: 2;
-    grid-row: 2;
-    align-items: stretch;
-  }
-
-  [data-cabinet] .cabinet-stack__hatch .lever {
-    position: sticky;
-    bottom: var(--space-4);
+    grid-column: 1;
+    grid-row: 3;
   }
 }
 

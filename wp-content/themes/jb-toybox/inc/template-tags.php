@@ -317,10 +317,10 @@ function jb_stack( $posts, $args = array() ) {
 	</div>
 </section>
 <?php if ( $cabinet ) : ?>
-	<?php jb_popular_list(); // beside the well on a wide screen, under it on a narrow one ?>
-	<div class="cabinet-stack__hatch" hidden data-cabinet-hatch>
+	<div class="cabinet-stack__hatch" hidden data-cabinet-hatch><?php // under the pile ?>
 		<button class="lever" type="button" data-stack-more><span class="lever__slot" aria-hidden="true"><span class="lever__arm"></span></span><span class="lever__label" data-cabinet-more-label></span></button>
 	</div>
+	<?php jb_popular_list(); // beside the well on a wide screen, after the lever on a narrow one ?>
 </div>
 <?php else : ?>
 <p class="rack__more"><button class="btn" type="button" data-stack-more hidden></button></p>

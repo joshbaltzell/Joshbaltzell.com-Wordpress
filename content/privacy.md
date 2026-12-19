@@ -1,0 +1,35 @@
+<!--
+Page: Privacy Policy (ID 3 in Local, slug privacy-policy, set as the site's privacy page)
+Linked from the footer's small print.
+Not legal advice: read it, and change anything that isn't true of the live site.
+-->
+
+# Privacy
+
+This is a personal blog. There are no ads, no newsletter and no accounts to sign up for, and I don't sell or share anything about you.
+
+## Visit counts
+
+On the live site, Google Analytics counts visits and pages. It sets cookies in your browser and sends Google your address, browser and the pages you read. Google's own [privacy policy](https://policies.google.com/privacy) covers what it does with that.
+
+The "Most read" list on the home page uses a counter of my own. Each post counts a browser once. To stop the same visitor counting twice, the site keeps a scrambled version of your IP address for 12 hours, then deletes it. The count itself is only a number.
+
+## Kept in your browser
+
+A few settings are kept in your browser's storage and never sent anywhere: whether sound is on, whether you prefer the pile or the shelf, and which posts have already counted you.
+
+## Comments
+
+If you leave a comment, the site keeps what you typed in the form (your name, email, website and comment) and your IP address and browser, to help catch spam. Your email is never shown. If you tick "Remember my name and email", they're kept in a cookie in your browser for next time.
+
+## Toys and embedded things
+
+The toys and games run in your browser. Some of them load pictures from other servers. A Patch of Sky, for example, loads NASA's picture from the Space Telescope Science Institute's image server, which sees that request.
+
+## Hosting
+
+The site is hosted by WP Engine, whose servers keep standard logs of requests.
+
+## Questions
+
+Ask me on [LinkedIn](https://www.linkedin.com/in/joshbaltzell/).
