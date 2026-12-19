@@ -6,7 +6,7 @@
        Kind:      Writing         Tags: none (like the pricing post)
        Excerpt:   the lead paragraph below
        Featured:  the full explorer's poster (1085)
-       Toys:      patch-of-sky-1-how-small v3, -2-zoom-in v2, -3-old-light v4, -4-anyone-out-there v2, at 720px
+       Toys:      patch-of-sky-1-how-small v3, -2-zoom-in v2, -3-old-light v5, -4-anyone-out-there v3, at 720px
        Full explorer: /play/patch-of-sky/
      Build the block markup with: python3 bin/md2blocks.py content/patch-of-sky.md out.html lead.txt
      and update the post with --user=1 (the HTML blocks hold inputs and buttons, which need unfiltered_html).
@@ -18,7 +18,7 @@
 
 **Lead (Excerpt):** The first big picture from NASA's [Nancy Grace Roman Space Telescope](https://science.nasa.gov/asset/roman/abell-3128/) covers a patch of sky about two full Moons wide, and about 300,000 galaxies. Four small toys to find out how small that is, what's in it, how old its light is, and who might be out there.
 
-![Roman's picture of the galaxy cluster Abell 3128: thousands of small galaxies on black, with two full Moons drawn to scale](/wp-content/uploads/2026/12/roman-abell-3128-moons.jpg "Roman's picture of Abell 3128, with two full Moons drawn to scale. Image: NASA, Caltech/IPAC, STScI. Moon: NASA's Scientific Visualization Studio.")
+![Roman's picture of the galaxy cluster Abell 3128: thousands of small galaxies on black, with the outlines of two full Moons drawn over it to scale](/wp-content/uploads/2026/12/roman-abell-3128-moons.jpg "Roman's picture of Abell 3128, with two full Moons drawn to scale. Image: NASA, Caltech/IPAC, STScI. Moon: NASA's Scientific Visualization Studio.")
 
 Hold two full Moons side by side in the night sky. To your eyes, the sky behind them is nearly empty: a few faint stars and a lot of dark.
 
@@ -81,11 +81,11 @@ Light is fast, but it isn't instant. Everything in this picture is seen as it wa
 
 Press Play, then keep pressing Next (or Enter). The toy visits five objects in the picture, and a timeline shows when each one's light left. Between stops the camera pulls back to the whole picture, then dives in. The older the light, the deeper it dives. Tap a dot on the timeline to jump straight to a stop. After the tour, tap any ring to see what it is and how old its light is.
 
-[game name="A Patch of Sky 3: Old light" version="4" toy="patch-of-sky-3-old-light" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v4-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v4-dark.jpg" height="720" alt="A ring around one object in Roman's picture, with a timeline running back to the Big Bang" keys="{Enter} next stop | tap a dot on the timeline or a ring"]
+[game name="A Patch of Sky 3: Old light" version="5" toy="patch-of-sky-3-old-light" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v4-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v4-dark.jpg" height="720" alt="A ring around one object in Roman's picture, with a timeline running back to the Big Bang" keys="{Enter} next stop | tap a dot on the timeline or a ring"]
 
 One star's light left around 1870. That star is in our own galaxy, so it's close. The cluster's light left about 800 million years ago. A second cluster, far behind it, sent its light about 4.5 billion years ago, around when the Sun formed. A galaxy seen through a gravitational lens sent its light about 9.2 billion years ago. And a quasar's light left 11.4 billion years ago. <span class="sure sure--measured">measured</span>
 
-That quasar's light had already been travelling for nearly 7 billion years when the Sun formed. When it set out, the universe was about 2.4 billion years old, less than a fifth of its age today.
+That quasar's light had already been travelling for nearly 7 billion years when the Sun formed. When it set out, the universe was about 2 billion years old, less than a fifth of its age today.
 
 Numbers that big are hard to hold. Carl Sagan had a trick for it, the Cosmic Calendar: squeeze the universe's 13.8 billion years into one calendar year, with the Big Bang at midnight on January 1.
 
@@ -105,7 +105,7 @@ Before you press Play, make a guess.
 
 <div class="guess" data-guess="patch-of-sky"><p><strong>Your guess:</strong> how many civilizations ever reached space in this one patch?</p><div class="guess__picks" hidden data-x="controls" role="group" aria-label="Your guess"><button class="btn btn--small" type="button" data-guess-pick="none" aria-pressed="false">None</button><button class="btn btn--small" type="button" data-guess-pick="few" aria-pressed="false">A few</button><button class="btn btn--small" type="button" data-guess-pick="thousands" aria-pressed="false">Thousands</button><button class="btn btn--small" type="button" data-guess-pick="millions" aria-pressed="false">Millions</button><button class="btn btn--small" type="button" data-guess-pick="billions" aria-pressed="false">Billions or more</button></div><p class="guess__said" data-guess-said aria-live="polite"></p></div>
 
-[game name="A Patch of Sky 4: Is anyone out there?" version="2" toy="patch-of-sky-4-anyone-out-there" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-4-anyone-out-there-v2-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-4-anyone-out-there-v2-dark.jpg" height="720" alt="A chain of odds, from stars to planets to life to space travel, with the reader's guesses" keys="{←} {→} change the odds | {Enter} next"]
+[game name="A Patch of Sky 4: Is anyone out there?" version="3" toy="patch-of-sky-4-anyone-out-there" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-4-anyone-out-there-v2-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-4-anyone-out-there-v2-dark.jpg" height="720" alt="A chain of odds, from stars to planets to life to space travel, with the reader's guesses" keys="{←} {→} change the odds | {Enter} next"]
 
 <div class="guess-result" data-guess-result="patch-of-sky" hidden aria-live="polite"></div>
 
@@ -124,6 +124,7 @@ Next time you're under a dark sky, pick any spot two Moons wide. That's what's b
 ## Keep going
 
 - [Open the whole thing ↗](/play/patch-of-sky/) It runs all four toys in one go, with a guided tour and labels on about 900 objects.
+- **Jump straight to** [the lens](/play/patch-of-sky/#v=11216,11188,0.6), [the quasar](/play/patch-of-sky/#v=11497,6017,0.8), [the far cluster](/play/patch-of-sky/#v=11200,11033,0.15), [IC 1945](/play/patch-of-sky/#v=18323,4367,0.3) or [the heart of Abell 3128](/play/patch-of-sky/#v=16396,7807,0.08). Found something good? The explorer's "Share this view" button copies a link to exactly what you're looking at. Post it in the comments.
 - **See this patch through other telescopes.** [Aladin Lite](https://aladin.cds.unistra.fr/AladinLite/?target=52.65%20-52.59&fov=1.3&survey=CDS%2FP%2FDSS2%2Fcolor) opens the same spot in surveys from ground telescopes. Compare it with Roman's view to see how much Roman adds.
 - **Look up the stops yourself** in the NASA/IPAC Extragalactic Database: [Abell 3128](https://ned.ipac.caltech.edu/byname?objname=ABELL%203128), [IC 1945](https://ned.ipac.caltech.edu/byname?objname=IC%201945), [the far cluster](https://ned.ipac.caltech.edu/byname?objname=SPT-CL%20J0330-5228), [the lens](https://ned.ipac.caltech.edu/byname?objname=DES%20J0330-5228%3A%5BNBL2016%5D%20A) and [the quasar](https://ned.ipac.caltech.edu/byname?objname=%5BMMK2007%5D%20J032956.24-522625.5).
 - **Download the objects the toys label** as a [spreadsheet (CSV)](/wp-content/uploads/2026/12/patch-of-sky-objects.csv): 909 rows, each with its name, kind, how long ago its light left and where it sits in the picture. Or see [how the list was built](https://github.com/joshbaltzell/Browser-Games/blob/roman-scale-prototype/games/patch-of-sky/dev/build-labels.py).
