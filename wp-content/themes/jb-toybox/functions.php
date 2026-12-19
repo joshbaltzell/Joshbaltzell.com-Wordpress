@@ -71,6 +71,9 @@ function jb_toybox_enqueue_assets() {
 
 	$site = get_theme_file_path( 'assets/js/site.js' );
 	wp_enqueue_script( 'jb-site', get_theme_file_uri( 'assets/js/site.js' ), array(), filemtime( $site ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	// The footer's lost and found, and the loose letters in the name.
+	$lost = get_theme_file_path( 'assets/js/lost-found.js' );
+	wp_enqueue_script( 'jb-lost-found', get_theme_file_uri( 'assets/js/lost-found.js' ), array(), filemtime( $lost ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 
 	if ( is_front_page() ) {
 		foreach ( array( 'cabinet', 'cabinet-stack' ) as $name ) {

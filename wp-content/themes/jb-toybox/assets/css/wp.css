@@ -367,3 +367,21 @@ h2:hover>.heading-link,h3:hover>.heading-link,.heading-link:focus-visible{opacit
 .post-bio{margin-block:var(--space-8) var(--space-6);padding-top:var(--space-4);border-top:var(--outline-hair) solid var(--line);color:var(--ink-muted);font-size:var(--text-small);line-height:var(--leading-small)}
 .post-bio p{margin:0;max-width:60ch}
 .site-footer__sound{padding:var(--space-1) 0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+
+/* ───────── Hidden toys (lost-found.js, the lever in stack.js) ─────────
+   A crooked letter in the name that can be dragged off, the footer's lost and found, and the jammed lever. */
+.site-title__ch{display:inline-block;white-space:pre}
+.site-title__ch.is-loose{rotate:var(--crook,-8deg);transform-origin:50% 90%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.site-title__ch.is-loose:active{cursor:grabbing}
+.site-title__ch.is-gone{visibility:hidden}
+.site-title__fly{position:fixed;z-index:60;margin:0;color:var(--ink);text-shadow:0 0 3px var(--ground),0 0 6px var(--ground);pointer-events:none;line-height:1;will-change:translate,rotate}
+@media (prefers-reduced-motion:no-preference){.site-title:hover .site-title__ch.is-loose{animation:jb-loose .5s var(--ease-spring)}}
+@keyframes jb-loose{0%,100%{rotate:var(--crook,-8deg)}40%{rotate:calc(var(--crook,-8deg) * 1.8)}70%{rotate:calc(var(--crook,-8deg) * .6)}}
+.lost-found__give{padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.lever.is-jammed{animation:jb-jam .12s linear 6}
+.lever.is-jammed .lever__slot{position:relative}
+.lever__steam{position:absolute;left:50%;top:0;width:.6rem;height:.6rem;margin-left:-.3rem;border-radius:50%;background:var(--ink-muted);opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.lever.is-jammed .lever__steam{animation:jb-steam 1.1s var(--ease-out) forwards}.lever.is-jammed .lever__steam+.lever__steam{animation-delay:.25s}}
+@keyframes jb-jam{0%,100%{translate:0 0}25%{translate:-2px 0}75%{translate:2px 0}}
+@keyframes jb-steam{0%{opacity:.5;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-1.8rem) scale(2.2)}}
+@media (prefers-reduced-motion:reduce){.lever.is-jammed{animation:none}}

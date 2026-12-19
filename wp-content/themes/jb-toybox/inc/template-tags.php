@@ -286,6 +286,7 @@ function jb_stack( $posts, $args = array() ) {
 		<button class="btn btn--small" type="button" data-stack-shake hidden><?php esc_html_e( 'Shake', 'jb-toybox' ); ?></button>
 		<button class="btn btn--small" type="button" data-stack-motion hidden><?php esc_html_e( 'Pause motion', 'jb-toybox' ); ?></button>
 		<button class="btn btn--small" type="button" data-stack-sound aria-pressed="true" hidden><?php esc_html_e( 'Sound on', 'jb-toybox' ); ?></button>
+		<button class="btn btn--small" type="button" data-stack-sensors aria-pressed="false" hidden><?php esc_html_e( 'Use motion', 'jb-toybox' ); ?></button>
 	</span>
 	<?php if ( $cabinet ) : ?>
 			<?php jb_stack_tilt(); ?>

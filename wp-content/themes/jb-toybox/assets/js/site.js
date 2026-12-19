@@ -296,3 +296,12 @@
     if (navigator.sendBeacon) navigator.sendBeacon(url); else fetch(url, { method: 'POST', keepalive: true });
   }, 4000);
 })();
+
+/* The back of the cabinet, for anyone who opens the console. Printed once per page. */
+(function () {
+  'use strict';
+  try {
+    console.log('%cYou found the back of the cabinet.%c\nThe screws on the home page are real. So is the crooked letter up top.',
+      'font: bold 14px/1.6 system-ui, sans-serif;', 'font: 12px/1.6 system-ui, sans-serif;');
+  } catch (e) {}
+})();

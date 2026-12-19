@@ -81,7 +81,7 @@
     var r = s.getBoundingClientRect(), other = cab.querySelector('[data-screw]:not([data-screw="' + k + '"])');
     tone('triangle', 900, 0.12, 0.04, 1600);
     if (other && document.activeElement === s) other.focus({ preventScroll: true });
-    if (reduce) { s.hidden = true; } else {
+    if (reduce) { s.hidden = true; found(); } else {
       document.body.appendChild(s);
       s.classList.add('cabinet__screw--loose');
       s.style.left = r.left + 'px'; s.style.top = r.top + 'px'; s.style.right = 'auto';
@@ -92,12 +92,16 @@
         if (!bounced && r.top + y > innerHeight - 24) { bounced = true; vy = -vy * 0.35; tone('square', 3000, 0.02, 0.02); }
         s.style.translate = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
         s.style.rotate = spin.toFixed(0) + 'deg';
-        if (r.top + y < innerHeight + 60 || vy < 0) requestAnimationFrame(fall); else { s.hidden = true; }
+        if (r.top + y < innerHeight + 60 || vy < 0) requestAnimationFrame(fall); else { s.hidden = true; found(); }
       })(t0);
     }
     if (gone.l && gone.r) drop(); else tip(k === 'l' ? 'r' : 'l');
     offerPutBack();
   }
+
+  // A screw that falls off the page ends up in the footer's lost and found (lost-found.js). Putting the cabinet
+  // back uses spares, so the count stays.
+  function found() { if (window.jbLost) window.jbLost.add('screw'); }
 
   /* ---- the cabinet ---- */
   function apply() {

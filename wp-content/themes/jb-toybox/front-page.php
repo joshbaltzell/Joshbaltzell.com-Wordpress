@@ -4,6 +4,21 @@
  */
 
 get_header();
+?>
+<!--
+  You found the back of the cabinet.
+
+   .-----------------.
+   | o             o |   <- the screws are real
+   |  .-----------.  |
+   |  |  []  []   |  |
+   |  |   [] []   |  |
+   |  '-----------'  |
+   '-----------------'
+
+  Try turning one. Anticlockwise.
+-->
+<?php
 
 $jb_newest = get_posts(
 	array(

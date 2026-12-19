@@ -16,6 +16,7 @@ $jb_privacy = get_privacy_policy_url();
 ?>
 </main>
 </div>
+<!-- The bottom of the page. Things that fall off it end up here. -->
 <footer class="site-footer">
 	<div class="l-page site-footer__in">
 		<p class="site-footer__line" data-footer-lines="<?php echo esc_attr( wp_json_encode( $jb_footer_lines ) ); ?>"><?php echo esc_html( $jb_footer_lines[0] ); ?></p>

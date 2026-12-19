@@ -710,9 +710,10 @@
       if (!moreBtn) return;
       var left = totalMatching() - count();
       if (hatch) {
-        hatch.hidden = left <= 0 && !moreReveal && document.activeElement !== moreBtn;
-        moreBtn.setAttribute('aria-disabled', String(!!moreReveal || left <= 0));
-        moreLabel.textContent = left > 0 ? 'Pull for ' + Math.min(batch, left) + ' more' : 'All in';
+        /* play: once you have pulled it, the lever stays when everything is in, so it can complain */
+        hatch.hidden = left <= 0 && !moreReveal && document.activeElement !== moreBtn && !pulledOnce;
+        moreBtn.setAttribute('aria-disabled', String(!!moreReveal || left <= 0 || !!jam));
+        if (!jam && !gripe) moreLabel.textContent = left > 0 ? 'Pull for ' + Math.min(batch, left) + ' more' : 'All in';
         return;
       }
       moreBtn.hidden = left <= 0;
@@ -789,6 +790,44 @@
       if (save === true) { try { localStorage.setItem('jb-view', on ? 'shelf' : 'pile'); } catch (e) {} }
       report();
     }
+    /* play: the lever jams. Five pulls inside three seconds and it sticks, rattles and lets off a little steam,
+       then frees itself. Pulled when there is nothing left, it says so, less patiently each time. */
+    var pulledOnce = false, pulls = [], jam = 0, gripe = 0, gripeTimer = 0;
+    var GRIPES = ['Nothing left', 'Really nothing left', 'Stop it.'];
+    function clunk() { tone(function (a, t) { var o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t + .12); g.gain.setValueAtTime(.03, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .15); }); }
+    function lever_fun(e) {
+      if (!hatch) return false;
+      var now = performance.now();
+      if (jam) { e.stopImmediatePropagation(); clunk(); return true; }
+      pulls.push(now); pulls = pulls.filter(function (t) { return now - t < 3000; });
+      if (pulls.length >= 5) {
+        e.stopImmediatePropagation(); pulls = [];
+        clearTimeout(gripeTimer); gripe = 0;
+        moreLabel.textContent = 'Jammed';
+        var slot = moreBtn.querySelector('.lever__slot');
+        if (slot) { slot.insertAdjacentHTML('beforeend', '<span class="lever__steam"></span><span class="lever__steam"></span>'); }
+        moreBtn.classList.add('is-jammed'); clunk();
+        jam = setTimeout(function () {
+          jam = 0; moreBtn.classList.remove('is-jammed');
+          [].forEach.call(moreBtn.querySelectorAll('.lever__steam'), function (x) { x.remove(); });
+          syncMore();
+        }, 4000);
+        syncMore();
+        return true;
+      }
+      if (totalMatching() <= count() && !moreReveal) {
+        e.stopImmediatePropagation();
+        moreLabel.textContent = GRIPES[Math.min(gripe, GRIPES.length - 1)]; gripe++;
+        moreBtn.classList.remove('is-pulled'); void moreBtn.offsetWidth; if (S.motion && !mq.matches) moreBtn.classList.add('is-pulled');
+        clunk();
+        clearTimeout(gripeTimer);
+        gripeTimer = setTimeout(function () { gripe = 0; syncMore(); }, 2500);
+        return true;
+      }
+      pulledOnce = true;
+      return false;
+    }
+    if (moreBtn && hatch) moreBtn.addEventListener('click', lever_fun);
     if (moreBtn) moreBtn.addEventListener('click', more);
     if (hatch) moreBtn.addEventListener('blur', function () { requestAnimationFrame(syncMore); });
     if (cabinet) {
@@ -852,6 +891,48 @@
       tiltEl.addEventListener('pointerup', tEnd); tiltEl.addEventListener('pointercancel', tEnd); tiltEl.addEventListener('lostpointercapture', tEnd);
       tiltEl.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { arm(); setTilt(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); } });
       tiltEl.addEventListener('keyup', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') setTilt(0); });
+    }
+
+    /* play: on a phone, tilting it leans the pile (the same path as the tilt handle) and a sharp shake shakes it.
+       Off until you press "Use motion"; an iPhone asks permission at that press. Remembered in jb-motion-sensors.
+       Never with reduced motion, and it lets go while motion is paused. */
+    var sensorBtn = scope.querySelector('[data-stack-sensors]'), sensing = false, sTilt = 0, lastShake = 0;
+    function onOrient(e) {
+      if (!S.motion || shelf || (tiltEl && tiltEl.classList.contains('is-held'))) return;
+      var ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      var g = ang === 90 ? e.beta : (ang === -90 || ang === 270) ? -e.beta : ang === 180 ? -e.gamma : e.gamma;
+      if (g == null) return;
+      var want = Math.abs(g) < 4 ? 0 : Math.max(-1, Math.min(1, (g - (g > 0 ? 4 : -4)) / 26));
+      sTilt += (want - sTilt) * .25;
+      if (Math.abs(sTilt) < .02) sTilt = 0;
+      if (Math.abs(sTilt - tilt) > .01 || (!sTilt && tilt)) setTilt(sTilt);
+    }
+    function onMotion(e) {
+      var a = e.acceleration;
+      if (!a || a.x == null || !S.motion || shelf) return;
+      var m = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z), now = performance.now();
+      if (m > 18 && now - lastShake > 1000) { lastShake = now; arm(); shake(); }
+    }
+    function sense(on, save) {
+      sensing = on;
+      if (on) { window.addEventListener('deviceorientation', onOrient); window.addEventListener('devicemotion', onMotion); }
+      else { window.removeEventListener('deviceorientation', onOrient); window.removeEventListener('devicemotion', onMotion); sTilt = 0; if (tilt) setTilt(0); }
+      if (sensorBtn) { sensorBtn.setAttribute('aria-pressed', String(on)); sensorBtn.textContent = on ? 'Motion on' : 'Use motion'; }
+      if (save) { try { localStorage.setItem('jb-motion-sensors', on ? 'on' : 'off'); } catch (e) {} }
+    }
+    var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (sensorBtn && M && coarse && !mq.matches && 'DeviceOrientationEvent' in window) {
+      sensorBtn.hidden = false;
+      var needsAsk = typeof DeviceOrientationEvent.requestPermission === 'function';
+      sensorBtn.addEventListener('click', function () {
+        arm();
+        if (sensing) { sense(false, true); return; }
+        if (!needsAsk) { sense(true, true); return; }
+        var asks = [DeviceOrientationEvent.requestPermission()];
+        if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') asks.push(DeviceMotionEvent.requestPermission());
+        Promise.all(asks).then(function (r) { if (r[0] === 'granted') sense(true, true); else { sensorBtn.textContent = 'Motion blocked'; } }, function () { sensorBtn.textContent = 'Motion blocked'; });
+      });
+      try { if (!needsAsk && localStorage.getItem('jb-motion-sensors') === 'on') sense(true, false); } catch (e) {}
     }
 
     function setMotion(on) {
