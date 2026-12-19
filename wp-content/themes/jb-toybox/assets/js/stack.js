@@ -84,7 +84,10 @@
     var blks = [].slice.call(pile.querySelectorAll('.blk')), N = blks.length, M = window.Matter;
     if (!N) return null;
     var scope = rack.parentNode || document, status = scope.querySelector('[data-stack-status]'), mo = scope.querySelector('[data-stack-motion]'), shakeBtn = scope.querySelector('[data-stack-shake]'), tidyBtn = scope.querySelector('[data-stack-tidy]');
-    var moreBtn = (scope.parentNode || document).querySelector('[data-stack-more]'), views = scope.querySelector('[data-stack-views]'), chips = [].slice.call(document.querySelectorAll('[data-stack-filter]'));
+    var cabinet = scope.hasAttribute && scope.hasAttribute('data-cabinet-stack');
+    var controls = cabinet && scope.querySelector('[data-cabinet-controls]'), hatch = cabinet && scope.querySelector('[data-cabinet-hatch]');
+    var moreBtn = (cabinet ? scope : scope.parentNode || document).querySelector('[data-stack-more]'), views = scope.querySelector('[data-stack-views]'), chips = [].slice.call(document.querySelectorAll('[data-stack-filter]'));
+    var moreLabel = hatch && moreBtn.querySelector('[data-cabinet-more-label]'), moreReveal = null;
     var items = blks.map(function (b) { return b.parentNode; });
     var tags = blks.map(function (b) { return (' ' + (b.getAttribute('data-tags') || '') + ' '); });
     var phone = window.matchMedia && matchMedia('(max-width: 599.98px)').matches;
@@ -97,7 +100,7 @@
     /* feel: how each block was moving last frame, how squashed it is, dust in the air, and how far the well is knocked */
     var prevY = [], vy = [], squash = [], dust = [], kickY = 0, shaftEl = rack.querySelector('.shaft');
     /* the machine: an optional lever for More and a handle that tilts the well */
-    var machine = rack.querySelector('.rack__machine'), lever = rack.querySelector('[data-lever]'), dock = rack.querySelector('.lever-dock'), tiltEl = rack.querySelector('[data-tilt]'), tilt = 0;
+    var machine = (cabinet ? scope : rack).querySelector('.rack__machine'), lever = rack.querySelector('[data-lever]'), dock = rack.querySelector('.lever-dock'), tiltEl = machine && machine.querySelector('[data-tilt]'), tilt = 0;
     var W = 0, H = 0, U = 0, L = [], sim = null, fin = [], endAt = 0, phase = 'rest', t0 = 0, litAt = -1e9, clock = 0, last = 0, raf = 0, seen = false, armed = true, dpr = 1, queued = 0, firstRise = true, hv = 0;
     var pose = [], lift = [], want = [], cov = [], face = [], shadow = [], own = [], C = {}, specials = [], allSpecials = specials;
 
@@ -142,7 +145,7 @@
     if (soundBtn) soundBtn.addEventListener('click', function () { soundOn = !soundOn; try { localStorage.setItem('jb-sound', soundOn ? 'on' : 'off'); } catch (e) {} if (soundOn) { arm(); clack(); } syncSound(); });
     /* touching the pile, or any of its controls, is what lets it make sound */
     rack.addEventListener('pointerdown', arm, true);
-    if (scope.addEventListener) scope.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rack__bar button, [data-stack-more], .rack__machine, .lever-dock')) arm(); }, true);
+    if (scope.addEventListener) scope.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rack__bar button, [data-cabinet-controls] button, [data-stack-more], .rack__machine, .lever-dock')) arm(); }, true);
     chips.forEach(function (c) { c.addEventListener('click', arm, true); });
     var moreWrap = moreBtn && moreBtn.parentNode; if (moreWrap) moreWrap.addEventListener('click', arm, true);
 
@@ -428,7 +431,8 @@
       var lit = phase !== 'drop' ? clamp((now - litAt) / 800) : 0; lit = lit * lit * (3 - 2 * lit);
       if (phase !== 'drop' && lit < 1) busy = true;
       draw(lit);
-      if (busy || (S.motion && seen && !document.hidden && specials.length)) kick();
+      if (moreReveal) revealMore();
+      if (busy || moreReveal || (S.motion && seen && !document.hidden && specials.length)) kick();
     }
     function kick() { if (!raf && !dead && !shelf) raf = requestAnimationFrame(frame); }
 
@@ -563,9 +567,12 @@
         pose[i] = fin[i] = null; blks[i].style.transform = 'translate(-9999px,0)';
       });
       resize(H + area * 1.2 + 20);
+      var addingTo = live;
+      var settle = list.length * 140 + 2600, addingUntil = performance.now() + settle;
+      addingTo.addingUntil = addingUntil;
       list.forEach(function (i, k) {
         setTimeout(function () {
-          if (!live || !active[i] || live.bodies[i]) return;
+          if (live !== addingTo || !active[i] || live.bodies[i]) return;
           /* spread arrivals across the width, lowest spot first, so they settle side by side instead of in a tower */
           var half = (L[i].units * U) / 2, cols = Math.max(1, Math.floor(6 / L[i].units)), x = cols === 1 ? W / 2 : lowest(L[i].units, cols, k);
           var bd = body(i, x, -L[i].h / 2 - 8, (Math.random() - .5) * .06);
@@ -574,7 +581,7 @@
           last = 0; kick();
         }, k * 140);
       });
-      setTimeout(fit, list.length * 140 + 2600);
+      setTimeout(function () { if (live === addingTo && live.addingUntil === addingUntil) fit(); }, settle);
     }
     /* remove: the floor opens and the blocks drop out through it; nothing else is touched */
     function removeLive(list) {
@@ -617,7 +624,7 @@
     }
     pile.addEventListener('pointerdown', function (e) {
       var i = at(e.target);
-      if (i < 0 || e.button || !canPlay() || shelf || falling[i] || (e.target.closest && e.target.closest('.blk__play'))) return;
+      if (i < 0 || e.button || !canPlay() || shelf || falling[i] || (e.target.closest && e.target.closest('.blk__play, [data-cabinet-flip]'))) return;
       if (e.pointerType === 'touch') {
         /* on a touch screen a swipe has to stay a scroll, so a block is picked up by pressing and holding it */
         clearTimeout(hold && hold.timer);
@@ -654,7 +661,12 @@
     }
     window.addEventListener('pointerup', letGo); window.addEventListener('pointercancel', letGo);
     /* a drag is not a click: the block only opens if it barely moved */
-    pile.addEventListener('click', function (e) { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
+    pile.addEventListener('click', function (e) {
+      if (!dragged) return;
+      dragged = false;
+      if (cabinet && (e.detail === 0 || e.target.closest('.blk__play, [data-cabinet-flip]'))) return;
+      e.preventDefault(); e.stopPropagation();
+    }, true);
     if (shakeBtn) { shakeBtn.hidden = !M; shakeBtn.addEventListener('click', shake); }
     if (tidyBtn) tidyBtn.addEventListener('click', function () { build(true); });
 
@@ -686,6 +698,7 @@
       /* a filter: once the others have fallen through the floor, the set that is left drops in again, tidily.
          More: the new blocks simply fall in on top of the pile that is there. */
       if (regroup && drop.length) setTimeout(function () { if (!shelf) build(true); }, 1100);
+      else if (cabinet && !drop.length) addLive(add);
       else setTimeout(function () { addLive(add); report(); }, drop.length ? 650 : 0);
       report();
     }
@@ -694,21 +707,73 @@
     function syncMore() {
       if (!moreBtn) return;
       var left = totalMatching() - count();
+      if (hatch) {
+        hatch.hidden = left <= 0 && !moreReveal && document.activeElement !== moreBtn;
+        moreBtn.setAttribute('aria-disabled', String(!!moreReveal || left <= 0));
+        moreLabel.textContent = left > 0 ? 'Pull for ' + Math.min(batch, left) + ' more' : 'All in';
+        return;
+      }
       moreBtn.hidden = left <= 0;
       moreBtn.textContent = Math.min(batch, left) + ' more';
     }
-    function more() { limit += batch; apply(); }
+    function revealMore() {
+      if (!moreReveal) return;
+      var card = blks[moreReveal.index], link = card.querySelector('.blk__link');
+      if (!shelf) {
+        // Later arrivals can push the first card up several rows. Let the whole batch settle first.
+        var settledFor = live ? performance.now() - live.addingUntil : 0;
+        if (settledFor < 0) return;
+        if (live) {
+          var bounds = card.getBoundingClientRect(), clip = well.getBoundingClientRect();
+          if (!pose[moreReveal.index] || bounds.top < clip.top - 1 || bounds.bottom > clip.bottom + 1) {
+            // Restore a stable layout if a block was knocked back outside the well.
+            if (settledFor > 500) build(false);
+            return;
+          }
+        }
+        if (card.style.visibility === 'hidden') return;
+      }
+      var reveal = moreReveal;
+      moreReveal = null;
+      var shouldReveal = link && !reveal.cancelled;
+      if (shouldReveal && reveal.focus) {
+        shouldReveal = document.activeElement === moreBtn || document.activeElement === document.body;
+        if (shouldReveal) link.focus({ preventScroll: true });
+      }
+      syncMore();
+      if (shouldReveal) link.scrollIntoView({ block: 'center', inline: 'nearest', behavior: S.motion && !mq.matches ? 'smooth' : 'instant' });
+    }
+    function more(e) {
+      if (cabinet) {
+        if (moreReveal || totalMatching() <= count()) return;
+        var first = active.findIndex(function (shown, i) { return !shown && matches(i); });
+        if (e) {
+          moreReveal = { index: first, focus: e.detail === 0 };
+          if (S.motion && !mq.matches) {
+            moreBtn.classList.remove('is-pulled'); void moreBtn.offsetWidth; moreBtn.classList.add('is-pulled');
+            clack();
+          }
+        }
+        armed = false;
+      }
+      limit += batch;
+      apply();
+      if (moreReveal && shelf) requestAnimationFrame(revealMore);
+    }
     function filter(t) {
+      moreReveal = null;
       tag = t || ''; limit = batch;
       chips.forEach(function (c) { var on = (c.getAttribute('data-stack-filter') || '') === tag; c.classList.toggle('is-on', on); if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
       apply(true);
     }
     function setShelf(on, save) {
       if (on === shelf && save !== 'init') return;
+      moreReveal = null;
       if (on) {
         endPlay(); shelf = true;
         if (raf) cancelAnimationFrame(raf); raf = 0;
         rack.classList.remove('rack--live'); rack.classList.add('rack--shelf');
+        if (cabinet) rack.style.minHeight = '';
         well.style.height = '';
         blks.forEach(function (b, i) { b.style.transform = ''; b.style.width = ''; b.style.zIndex = ''; b.style.visibility = ''; items[i].hidden = !active[i]; });
         stagger();
@@ -717,11 +782,24 @@
         build(S.motion);
       }
       if (views) [].forEach.call(views.querySelectorAll('[data-stack-view]'), function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-stack-view') === 'shelf') === on)); });
-      [shakeBtn, mo].forEach(function (b) { if (b) b.disabled = on; });
+      if (shakeBtn) shakeBtn.disabled = on;
+      if (mo && !cabinet) mo.disabled = on;
       if (save === true) { try { localStorage.setItem('jb-view', on ? 'shelf' : 'pile'); } catch (e) {} }
       report();
     }
     if (moreBtn) moreBtn.addEventListener('click', more);
+    if (hatch) moreBtn.addEventListener('blur', function () { requestAnimationFrame(syncMore); });
+    if (cabinet) {
+      function cancelReveal(e) {
+        if (!moreReveal) return;
+        if (e.type === 'pointerdown' && moreBtn.contains(e.target)) return;
+        if (e.type === 'keydown' && !['Tab', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        moreReveal.cancelled = true;
+      }
+      ['pointerdown', 'wheel', 'touchmove', 'keydown'].forEach(function (type) {
+        window.addEventListener(type, cancelReveal, { passive: true });
+      });
+    }
     chips.forEach(function (c) { c.addEventListener('click', function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
       e.preventDefault(); filter(c.getAttribute('data-stack-filter'));
@@ -761,7 +839,18 @@
       tiltEl.addEventListener('keyup', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') setTilt(0); });
     }
 
-    function setMotion(on) { S.motion = on; try { rack.dispatchEvent(new CustomEvent('jb:motion', { bubbles: true, detail: { on: on } })); } catch (e) {} if (!on && tilt) setTilt(0); setTimeout(syncMachine, 0); if (mo) { mo.textContent = on ? 'Pause motion' : 'Play motion'; mo.hidden = false; } if (!on && phase === 'drop') { phase = 'rest'; litAt = -1e9; report(); } last = 0; kick(); }
+    function setMotion(on) {
+      S.motion = on;
+      try { rack.dispatchEvent(new CustomEvent('jb:motion', { bubbles: true, detail: { on: on } })); } catch (e) {}
+      if (!on && tilt) setTilt(0);
+      setTimeout(syncMachine, 0);
+      if (mo) { mo.textContent = on ? 'Pause motion' : 'Play motion'; mo.hidden = false; }
+      // Finish revealing the batch if motion stops before all the new cards have come through the hatch.
+      var adding = live && performance.now() < live.addingUntil;
+      if (!on && cabinet && !shelf && (phase === 'drop' || moreReveal || adding)) build(false);
+      else if (!on && phase === 'drop') { phase = 'rest'; litAt = -1e9; report(); }
+      last = 0; kick();
+    }
     if (mo) mo.addEventListener('click', function () { setMotion(!S.motion); });
     if (mq.addEventListener) mq.addEventListener('change', function () { setMotion(!mq.matches); });
 
@@ -770,6 +859,7 @@
     var savedView = null; try { savedView = localStorage.getItem('jb-view'); } catch (e) {}
     rack.classList.add('rack--live'); colors(); setMotion(S.motion); syncSound();
     if (savedView === 'shelf' || (!savedView && mq.matches)) { armed = false; setShelf(true, 'init'); } else build(false);
+    if (controls) controls.hidden = false;
     /* play: a width change during the first drop (a scrollbar appearing as the page grows) restarts the drop
        instead of cancelling it */
     if (window.ResizeObserver) new ResizeObserver(function () { if (Math.abs(well.clientWidth - W) > 1) { if (phase === 'drop') firstRise = false; /* never restart a growing rise: a width change during one rebuilds at full height (a scrollbar settling before it starts is fine) */ build(phase === 'drop'); } }).observe(well);
