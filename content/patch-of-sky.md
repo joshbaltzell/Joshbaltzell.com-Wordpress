@@ -49,9 +49,9 @@ There's one more thing hiding in all those smudges: they aren't all from the sam
 
 Light is fast, but it isn't instant. Everything in this picture is seen as it was when its light set out, and different things set out at very different times.
 
-Press Play and keep pressing Enter. The toy visits five objects in the picture, and a timeline shows when each one's light left. Tap a dot on the timeline to jump straight to that stop. After the tour, tap any ring to see what it is and how old its light is.
+Press Play and keep pressing Enter. The toy visits five objects in the picture, and a timeline shows when each one's light left. Between stops the camera pulls back to the whole picture, then dives in. The older the light, the deeper it dives. Tap a dot on the timeline to jump straight to that stop. After the tour, tap any ring to see what it is and how old its light is.
 
-[game name="A Patch of Sky 3: Old light" version="3" toy="patch-of-sky-3-old-light" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v3-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v3-dark.jpg" height="720" alt="A ring around one object in Roman's picture, with a timeline running back to the Big Bang" keys="{Enter} next stop | tap a dot on the timeline or a ring"]
+[game name="A Patch of Sky 3: Old light" version="4" toy="patch-of-sky-3-old-light" poster="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v4-light.jpg" poster_dark="/wp-content/uploads/2026/12/poster-patch-of-sky-3-old-light-v4-dark.jpg" height="720" alt="A ring around one object in Roman's picture, with a timeline running back to the Big Bang" keys="{Enter} next stop | tap a dot on the timeline or a ring"]
 
 One star's light left around 1870. That star is in our own galaxy, so it's close. The cluster's light left about 800 million years ago. A second cluster, far behind it, sent its light about 4.5 billion years ago, around when the Sun formed. A galaxy seen through a gravitational lens sent its light about 9.2 billion years ago. And a quasar's light left 11.4 billion years ago. The universe is 13.8 billion years old.
 
