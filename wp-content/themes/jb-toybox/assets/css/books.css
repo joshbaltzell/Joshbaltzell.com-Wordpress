@@ -31,9 +31,9 @@
 .book__link:hover .book__title{text-decoration:underline;text-underline-offset:.2em}
 .book__title{font-family:var(--font-display);font-weight:var(--weight-bold);line-height:var(--leading-ui)}
 .book__author{color:var(--ink-muted);font-size:var(--text-small)}
-.book__num{position:absolute;top:0;right:0;min-width:1.6em;padding:0 .3em;border:var(--outline-hair) solid currentColor;border-radius:var(--radius-full);font-family:var(--font-mono);font-size:var(--text-readout);text-align:center}
+.book__num{order:-1;margin-bottom:var(--space-1);color:var(--ink-muted);font-family:var(--font-mono);font-size:var(--text-readout)}
 .bookset{grid-column:1/-1;display:flex;flex-direction:column-reverse;gap:var(--space-2)}
-.bookset__plate{color:var(--ink-muted)}
+.bookset__plate{font-weight:var(--weight-bold);color:var(--ink)}
 
 /* ---- shelf ---- */
 .books--shelf .books__list{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 4px;padding:0 var(--space-4);
@@ -43,27 +43,27 @@
 .books--shelf .bookset__books{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 2px;position:relative;margin-inline:var(--space-2)}
 .books--shelf .bookset__plate{display:none}
 .books--shelf .bookset__books::after{content:attr(data-plate);position:absolute;left:50%;bottom:calc(var(--board) * .12);translate:-50% 0;max-width:100%;padding:0 var(--space-2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
-  border:var(--outline-hair) solid var(--ink);border-radius:2px;background:var(--part-paper);color:var(--on-paper);font-family:var(--font-mono);font-size:.62rem;line-height:calc(var(--board) * .72);pointer-events:none}
+  border:var(--outline-hair) solid var(--ink);border-radius:2px;background:var(--part-paper);color:var(--on-paper);font-family:var(--font-mono);font-size:.72rem;font-weight:var(--weight-bold);letter-spacing:.04em;line-height:calc(var(--board) * .8);pointer-events:none}
 .books--shelf .book{position:relative;display:flex;align-items:flex-end;height:var(--row);margin-bottom:var(--board);padding:0;border:0;background:none}
-.books--shelf .book__link{writing-mode:vertical-rl;display:flex;flex-direction:row;justify-content:space-between;align-items:stretch;gap:var(--space-3);
-  box-sizing:border-box;height:var(--h);width:var(--w);padding:var(--space-4) var(--space-1);overflow:hidden;
+.books--shelf .book__link{writing-mode:vertical-rl;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:var(--space-1);
+  box-sizing:border-box;height:var(--h);width:var(--w);padding:var(--space-4) var(--space-2);overflow:hidden;
   border:var(--outline-fine) solid var(--ink);border-bottom:0;border-radius:4px 4px 0 0;
   background:linear-gradient(to bottom,transparent 5%,color-mix(in srgb,var(--on) 35%,transparent) 5% 6.2%,transparent 6.2% 93.8%,color-mix(in srgb,var(--on) 35%,transparent) 93.8% 95%,transparent 95%),
     linear-gradient(to right,rgb(0 0 0 / .14),transparent 22%,transparent 70%,rgb(0 0 0 / .18)),var(--c);
   color:var(--on);cursor:pointer;transition:translate var(--dur-quick,.15s) var(--ease-out)}
-.books--shelf .book__title{overflow:hidden;font-size:1.05rem;line-height:1.05;text-align:start;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.books--shelf .book__author{flex-shrink:0;max-height:34%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:inherit;opacity:.85;font-family:var(--font-mono);font-size:.7rem;line-height:1.2}
-.books--shelf .book__num{position:static;writing-mode:horizontal-tb;align-self:center;min-width:0;padding:0;border:0;font-size:.7rem;opacity:.85}
-.books--shelf .book__link:has(.book__num) .book__author{display:none}
+/* Title, then the author one line down (to its left, as on a real spine). books.js sizes each spine so both fit. */
+.books--shelf .book__title{max-block-size:calc(2 * 1.1em);overflow:hidden;font-size:1.05rem;line-height:1.1;text-align:start}
+.books--shelf .book__author{max-inline-size:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:inherit;opacity:.85;font-family:var(--font-mono);font-size:.7rem;line-height:1.3}
+.books--shelf .book__num{position:absolute;left:0;right:0;bottom:var(--space-3);display:flex;align-items:center;justify-content:flex-end;margin:0;color:inherit;opacity:.9;font-size:.62rem;letter-spacing:.04em;white-space:nowrap}
 .books--shelf .book:nth-child(9n+4) .book__link{rotate:-2deg;transform-origin:0 100%}
 .books--shelf .book:hover .book__link,.books--shelf .book:focus-within .book__link{translate:0 calc(-1 * var(--space-3));rotate:0deg}
 .books--shelf .book__link:focus-visible{outline:var(--outline-part) solid var(--accent);outline-offset:2px}
-@media (max-width:599px){.books{--row:16rem;--board:.85rem}.books--shelf .books__list{padding:0 var(--space-2)}.books--shelf .book__title{font-size:.9rem}}
+@media (max-width:599px){.books{--row:16rem;--board:.85rem}.books--shelf .books__list{padding:0 var(--space-2)}.books--shelf .book__title{font-size:.85rem}.books--shelf .book__author{font-size:.62rem}}
 
 /* ---- the open book ---- */
 .book-open{width:min(56rem,calc(100vw - 2 * var(--space-4)));max-width:none;max-height:calc(100dvh - 2 * var(--space-4));padding:0;border:0;background:none;overflow:visible;color:var(--ink)}
 .book-open::backdrop{background:rgb(0 0 0 / .55)}
-.book-open__book{position:relative;perspective:1800px}
+.book-open__book{position:relative;perspective:1800px;transform-origin:75% 50%}
 .book-open__spread{display:grid;grid-template-columns:1fr 1fr;min-height:22rem;max-height:calc(100dvh - 6rem);overflow:auto;border:var(--outline-part) solid var(--ink);border-radius:var(--radius-sm);
   background:linear-gradient(to right,var(--ground-raised) 0 calc(50% - 1.2rem),color-mix(in srgb,var(--ink) 14%,var(--ground-raised)) 50%,var(--ground-raised) calc(50% + 1.2rem));
   box-shadow:0 0 0 var(--space-2) var(--c),0 0 0 calc(var(--space-2) + var(--outline-part)) var(--ink),var(--edge-rest)}
@@ -76,8 +76,11 @@
 .book__facts dt{color:var(--ink-muted);font-family:var(--font-mono);font-size:var(--text-readout)}
 .book__facts dd{margin:0}
 .book__page--right{display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-6)}
-.book__note{font-size:var(--text-body,1rem);line-height:var(--leading-body,1.6)}
-.book__note p{margin:0 0 var(--space-3)}
+.book__summary,.book__note{font-size:var(--text-body,1rem);line-height:var(--leading-body,1.6)}
+.book__summary p,.book__note p{margin:0 0 var(--space-3)}
+.book__label{margin:0 0 var(--space-2);color:var(--ink-muted);font-weight:var(--weight-regular)}
+.book__page--right{justify-content:flex-start}
+.book__note{padding-left:var(--space-3);border-left:var(--outline-part) solid var(--c)}
 .book__links{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin:auto 0 0}
 .book-open__cover{position:absolute;top:0;right:0;bottom:0;width:50%;display:flex;flex-direction:column;justify-content:center;gap:var(--space-3);padding:var(--space-8);
   border:var(--outline-part) solid var(--ink);border-radius:var(--radius-sm);background:linear-gradient(to right,rgb(0 0 0 / .2),transparent 8%),var(--c);color:var(--on);
@@ -102,3 +105,13 @@
   .book-open:not(.is-open) .book-open__book{translate:0 0}
   .book-open .book__page--left{transition-delay:.2s}
 }
+
+/* Coming off the shelf (books.js): a stand-in spine flies to the middle, then the closed book turns to face you. */
+.book-open__ghost{position:fixed;z-index:2;box-sizing:border-box;display:flex;align-items:flex-start;padding:var(--space-4) var(--space-1);writing-mode:vertical-rl;
+  border:var(--outline-fine) solid var(--ink);border-radius:4px 4px 0 0;background:linear-gradient(to right,rgb(0 0 0 / .14),transparent 22%,transparent 70%,rgb(0 0 0 / .18)),var(--c);color:var(--on);
+  font-family:var(--font-display);font-weight:var(--weight-bold);font-size:1.05rem;line-height:1.1;overflow:hidden;transform-origin:50% 50%;pointer-events:none}
+.book-open.is-arriving .book-open__book,.book-open.is-arriving .book-open__close{visibility:hidden}
+.book-open{transition:opacity .25s var(--ease-out)}
+.book-open.is-fading{opacity:0}
+.book-open::backdrop{transition:opacity .3s}
+@media (max-width:699px){.book-open__book{transform-origin:50% 50%}}

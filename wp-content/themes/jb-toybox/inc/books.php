@@ -4,7 +4,7 @@
  *
  * The list comes from the Audible library spreadsheet: upload the .xlsx (or a .csv saved from it) and every row
  * with something in its "Suggested" column becomes a book. Columns are found by their heading: Title, Author,
- * Link, Suggested, and optionally Shelf, Note, Series, Book (its number in the series), Pages and Year. Row order is kept as "recently added", so keep the
+ * Link, Suggested, and optionally Shelf, Summary, Note, Series, Book (its number in the series), Pages and Year. Row order is kept as "recently added", so keep the
  * spreadsheet newest first. Uploading again updates the list and keeps each book's shelf and note, which can be
  * set on the same screen. Everything is stored in one option, jb_books.
  *
@@ -188,6 +188,7 @@ function jb_books_from_rows( $rows, $prior = array() ) {
 			'order'  => $i,
 			'shelf'  => $shelf ? $shelf : ( $old['shelf'] ?? '' ),
 			'note'   => '' !== $col( $row, 'note' ) ? $col( $row, 'note' ) : ( $old['note'] ?? '' ),
+			'summary' => '' !== $col( $row, 'summary' ) ? $col( $row, 'summary' ) : ( $old['summary'] ?? '' ),
 			'series' => '' !== $col( $row, 'series' ) ? $col( $row, 'series' ) : ( $old['series'] ?? '' ),
 			'num'    => $num ? $num : ( $old['num'] ?? 0 ),
 			'pages'  => $pages ? $pages : ( $old['pages'] ?? 0 ),
@@ -265,7 +266,7 @@ function jb_book_amazon_url( $book, $tag ) {
  * @return array
  */
 function jb_book_defaults( $book ) {
-	return wp_parse_args( $book, array( 'title' => '', 'author' => '', 'link' => '', 'asin' => '', 'order' => 0, 'shelf' => '', 'note' => '', 'series' => '', 'num' => 0, 'pages' => 0, 'year' => 0 ) );
+	return wp_parse_args( $book, array( 'title' => '', 'author' => '', 'link' => '', 'asin' => '', 'order' => 0, 'shelf' => '', 'note' => '', 'summary' => '', 'series' => '', 'num' => 0, 'pages' => 0, 'year' => 0 ) );
 }
 
 /* ───────── Pages → Book list ───────── */
@@ -313,6 +314,7 @@ function jb_books_admin_post() {
 			$shelf                         = sanitize_key( $posted[ $i ]['shelf'] ?? '' );
 			$data['books'][ $i ]['shelf'] = isset( $shelves[ $shelf ] ) ? $shelf : '';
 			$data['books'][ $i ]['note']   = sanitize_textarea_field( $posted[ $i ]['note'] ?? '' );
+			$data['books'][ $i ]['summary'] = sanitize_textarea_field( $posted[ $i ]['summary'] ?? '' );
 			$data['books'][ $i ]['series'] = sanitize_text_field( $posted[ $i ]['series'] ?? '' );
 			$data['books'][ $i ]['num']    = max( 0, (float) ( $posted[ $i ]['num'] ?? 0 ) );
 			$data['books'][ $i ]['pages']  = max( 0, (int) ( $posted[ $i ]['pages'] ?? 0 ) );
@@ -378,7 +380,7 @@ function jb_books_admin() {
 			</h2>
 			<p class="description"><?php esc_html_e( 'Series and book number group books together on the page. Pages set how thick a spine is. Pages and years came from Open Library; fix any that look wrong. The note shows inside the open book; leave a blank line between paragraphs.', 'jb-toybox' ); ?></p>
 			<table class="widefat striped">
-				<thead><tr><th><?php esc_html_e( 'Book', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Series', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Book #', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Pages', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Year', 'jb-toybox' ); ?></th><th style="width:30%"><?php esc_html_e( 'Your note (optional)', 'jb-toybox' ); ?></th></tr></thead>
+				<thead><tr><th><?php esc_html_e( 'Book', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Shelf', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Series', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Book #', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Pages', 'jb-toybox' ); ?></th><th><?php esc_html_e( 'Year', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'What it\'s about', 'jb-toybox' ); ?></th><th style="width:22%"><?php esc_html_e( 'Your note (optional)', 'jb-toybox' ); ?></th></tr></thead>
 				<tbody>
 				<?php
 				foreach ( $data['books'] as $i => $book ) :
@@ -397,6 +399,7 @@ function jb_books_admin() {
 						<td><input name="<?php echo esc_attr( $n ); ?>[num]" value="<?php echo $book['num'] ? esc_attr( $book['num'] ) : ''; ?>" size="3" inputmode="decimal"></td>
 						<td><input name="<?php echo esc_attr( $n ); ?>[pages]" value="<?php echo $book['pages'] ? (int) $book['pages'] : ''; ?>" size="4" inputmode="numeric"></td>
 						<td><input name="<?php echo esc_attr( $n ); ?>[year]" value="<?php echo $book['year'] ? (int) $book['year'] : ''; ?>" size="4" inputmode="numeric"></td>
+						<td><textarea name="<?php echo esc_attr( $n ); ?>[summary]" rows="3" class="large-text"><?php echo esc_textarea( $book['summary'] ); ?></textarea></td>
 						<td><textarea name="<?php echo esc_attr( $n ); ?>[note]" rows="<?php echo $book['note'] ? 4 : 1; ?>" class="large-text"><?php echo esc_textarea( $book['note'] ); ?></textarea></td>
 					</tr>
 				<?php endforeach; ?>
@@ -480,12 +483,12 @@ function jb_books_shelf() {
 			$short = trim( preg_replace( '/:.*$|\s*\(.*\)$/', '', $book['title'] ) );
 			$short = '' !== trim( $short ) ? $short : $book['title'];
 			?>
-		<li class="book" data-shelf="<?php echo esc_attr( $book['shelf'] ); ?>" data-part="<?php echo esc_attr( $shelf ? $shelf['part'] : 'paper' ); ?>" data-order="<?php echo (int) $book['order']; ?>" data-year="<?php echo (int) $book['year']; ?>" data-pages="<?php echo (int) $book['pages']; ?>" data-series="<?php echo esc_attr( $book['series'] ); ?>" data-num="<?php echo esc_attr( (string) $book['num'] ); ?>" data-title="<?php echo esc_attr( preg_replace( '/^(the|a|an)\s+/i', '', $book['title'] ) ); ?>" data-author="<?php echo esc_attr( jb_book_surname( $book['author'] ) ); ?>" style="--h:<?php echo esc_attr( 84 + $hash % 17 ); ?>%;--w:<?php echo esc_attr( round( $width, 2 ) ); ?>rem">
+		<li class="book" data-shelf="<?php echo esc_attr( $book['shelf'] ); ?>" data-part="<?php echo esc_attr( $shelf ? $shelf['part'] : 'paper' ); ?>" data-order="<?php echo (int) $book['order']; ?>" data-year="<?php echo (int) $book['year']; ?>" data-pages="<?php echo (int) $book['pages']; ?>" data-series="<?php echo esc_attr( $book['series'] ); ?>" data-num="<?php echo esc_attr( (string) $book['num'] ); ?>" data-title="<?php echo esc_attr( preg_replace( '/^(the|a|an)\s+/i', '', $book['title'] ) ); ?>" data-author="<?php echo esc_attr( jb_book_surname( $book['author'] ) ); ?>" data-h="<?php echo esc_attr( ( 84 + $hash % 17 ) / 100 ); ?>" style="--h:<?php echo esc_attr( 84 + $hash % 17 ); ?>%;--w:<?php echo esc_attr( round( $width, 2 ) ); ?>rem">
 			<a class="book__link" href="<?php echo esc_url( jb_book_url( $book, '' ) ); ?>" target="_blank" rel="noopener">
 				<span class="book__title"><?php echo esc_html( $short ); ?></span>
 				<span class="book__author"><?php echo esc_html( $book['author'] ); ?></span>
-				<?php if ( $book['series'] && $book['num'] && floor( $book['num'] ) == $book['num'] ) : // phpcs:ignore Universal.Operators.StrictComparisons ?>
-				<span class="book__num" aria-hidden="true"><?php echo esc_html( (string) floor( $book['num'] ) ); ?></span>
+				<?php if ( $book['series'] ) : ?>
+				<span class="book__num"><?php echo esc_html( $book['series'] . ( $book['num'] && floor( $book['num'] ) == $book['num'] ? ' · ' . (int) $book['num'] : '' ) ); // phpcs:ignore Universal.Operators.StrictComparisons ?></span>
 				<?php endif; ?>
 			</a>
 			<div class="book__inside" hidden>
@@ -493,7 +496,6 @@ function jb_books_shelf() {
 					<p class="book__kicker t-readout"><?php echo esc_html( $shelf ? $shelf['label'] : '' ); ?></p>
 					<h2 class="book__heading"><?php echo esc_html( $book['title'] ); ?></h2>
 					<p class="book__by"><?php echo esc_html( $book['author'] ); ?></p>
-					<?php if ( $book['note'] ) : ?>
 					<dl class="book__facts">
 						<?php if ( $book['series'] ) : ?>
 						<div><dt><?php esc_html_e( 'Series', 'jb-toybox' ); ?></dt><dd><?php echo esc_html( $book['series'] . ( $book['num'] && floor( $book['num'] ) == $book['num'] ? ', book ' . (int) $book['num'] : '' ) ); // phpcs:ignore Universal.Operators.StrictComparisons ?></dd></div>
@@ -502,28 +504,17 @@ function jb_books_shelf() {
 						<div><dt><?php esc_html_e( 'First published', 'jb-toybox' ); ?></dt><dd><?php echo (int) $book['year']; ?></dd></div>
 						<?php endif; ?>
 						<?php if ( $book['pages'] ) : ?>
-						<?php /* translators: %s: number of pages. */ ?>
+							<?php /* translators: %s: number of pages. */ ?>
 						<div><dt><?php esc_html_e( 'Length', 'jb-toybox' ); ?></dt><dd><?php echo esc_html( sprintf( __( 'About %s pages in print', 'jb-toybox' ), number_format_i18n( $book['pages'] ) ) ); ?></dd></div>
 						<?php endif; ?>
 					</dl>
-					<?php endif; ?>
 				</div>
 				<div class="book__page book__page--right">
+					<?php if ( $book['summary'] ) : ?>
+					<div class="book__summary"><h3 class="book__label t-readout"><?php esc_html_e( 'What it\'s about', 'jb-toybox' ); ?></h3><?php echo wp_kses_post( wpautop( esc_html( $book['summary'] ) ) ); ?></div>
+					<?php endif; ?>
 					<?php if ( $book['note'] ) : ?>
-					<div class="book__note"><?php echo wp_kses_post( wpautop( esc_html( $book['note'] ) ) ); ?></div>
-					<?php else : ?>
-					<dl class="book__facts">
-						<?php if ( $book['series'] ) : ?>
-						<div><dt><?php esc_html_e( 'Series', 'jb-toybox' ); ?></dt><dd><?php echo esc_html( $book['series'] . ( $book['num'] && floor( $book['num'] ) == $book['num'] ? ', book ' . (int) $book['num'] : '' ) ); // phpcs:ignore Universal.Operators.StrictComparisons ?></dd></div>
-						<?php endif; ?>
-						<?php if ( $book['year'] ) : ?>
-						<div><dt><?php esc_html_e( 'First published', 'jb-toybox' ); ?></dt><dd><?php echo (int) $book['year']; ?></dd></div>
-						<?php endif; ?>
-						<?php if ( $book['pages'] ) : ?>
-						<?php /* translators: %s: number of pages. */ ?>
-						<div><dt><?php esc_html_e( 'Length', 'jb-toybox' ); ?></dt><dd><?php echo esc_html( sprintf( __( 'About %s pages in print', 'jb-toybox' ), number_format_i18n( $book['pages'] ) ) ); ?></dd></div>
-						<?php endif; ?>
-					</dl>
+					<div class="book__note"><h3 class="book__label t-readout"><?php esc_html_e( 'Why I\'d suggest it', 'jb-toybox' ); ?></h3><?php echo wp_kses_post( wpautop( esc_html( $book['note'] ) ) ); ?></div>
 					<?php endif; ?>
 					<p class="book__links">
 						<a class="btn" href="<?php echo esc_url( jb_book_url( $book, '' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Listen on Audible ↗', 'jb-toybox' ); ?></a>
