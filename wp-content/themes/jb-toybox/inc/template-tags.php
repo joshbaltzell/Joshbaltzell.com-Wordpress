@@ -640,7 +640,7 @@ function jb_comment( $comment, $args, $depth ) {
  */
 function jb_nav_pages() {
 	$out = array();
-	foreach ( array( 'work', 'about' ) as $slug ) {
+	foreach ( array( 'work', 'books', 'about' ) as $slug ) {
 		$page = get_page_by_path( $slug );
 		if ( $page && 'publish' === $page->post_status ) {
 			$out[] = $page;

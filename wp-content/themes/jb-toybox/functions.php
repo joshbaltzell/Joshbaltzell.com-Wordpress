@@ -19,6 +19,7 @@ require get_theme_file_path( 'inc/share.php' );
 require get_theme_file_path( 'inc/reading.php' );
 require get_theme_file_path( 'inc/popular.php' );
 require get_theme_file_path( 'inc/explorables.php' );
+require get_theme_file_path( 'inc/books.php' );
 
 /**
  * Theme supports and image sizes.

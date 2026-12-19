@@ -1,0 +1,67 @@
+/* The Books page (inc/books.php, books.js). Without script, and in List view, it is a grid of plain cards with a
+   coloured edge for the shelf. Shelf view stands every book up as a spine on wooden shelves; pointing at one (or
+   focusing it, or a first tap on a touch screen) lifts it and shows a card with the details. */
+.books{--row:15rem;--board:.9rem;width:100%;max-width:calc(var(--page) + 2 * var(--gutter));margin:var(--space-6) auto var(--space-12);padding-inline:var(--gutter)}
+.books [data-part="night"]{--c:var(--part-night);--on:var(--on-night)}
+.books [data-part="ember"]{--c:var(--part-ember);--on:var(--on-ember)}
+.books [data-part="straw"]{--c:var(--part-straw);--on:var(--on-straw)}
+.books [data-part="slate"]{--c:var(--part-slate);--on:var(--on-slate)}
+.books [data-part="olive"]{--c:var(--part-olive);--on:var(--on-olive)}
+.books [data-part="moss"]{--c:var(--part-moss);--on:var(--on-moss)}
+.books [data-part="paper"]{--c:var(--part-paper);--on:var(--on-paper)}
+.books .screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.books__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3) var(--space-6);margin-bottom:var(--space-3)}
+.books__chips .topic{gap:var(--space-1);cursor:pointer}
+.books__chips .topic[data-part]::before{content:"";width:.7em;height:.7em;border:var(--outline-hair) solid var(--ink);border-radius:2px;background:var(--c)}
+.books__n{font-family:var(--font-mono);font-size:var(--text-readout);opacity:.7}
+.books__tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3)}
+.books__sort{display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-small)}
+.books__sort select{padding:var(--space-1) var(--space-2);border:var(--outline-fine) solid var(--ink);border-radius:var(--radius-sm);background:var(--ground-raised);color:var(--ink);font:inherit}
+.books__view{display:inline-flex;gap:var(--space-1)}
+.books__view [aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.books__status{margin:0 0 var(--space-4);color:var(--ink-muted)}
+.books__disclosure{margin-top:var(--space-6);color:var(--ink-muted);font-size:var(--text-small)}
+
+/* ---- list (the default) ---- */
+.books__list{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:var(--space-3);margin:0;padding:0;list-style:none}
+.book[hidden]{display:none!important}
+.book{display:grid;align-content:start;gap:var(--space-2);padding:var(--space-3) var(--space-3) var(--space-3) var(--space-4);border:var(--outline-fine) solid var(--ink);border-left:var(--space-2) solid var(--c);border-radius:var(--radius-sm);background:var(--ground-raised)}
+.book__link{display:grid;gap:var(--space-half);color:var(--ink);text-decoration:none}
+.book__link:hover .book__title{text-decoration:underline;text-underline-offset:.2em}
+.book__title{font-family:var(--font-display);font-weight:var(--weight-bold);line-height:var(--leading-ui)}
+.book__author{color:var(--ink-muted);font-size:var(--text-small)}
+.book__more{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-3);font-size:var(--text-small)}
+.book__card-title{display:none}
+.book__rating{color:var(--ink);letter-spacing:.08em}
+.book__shelf,.book__go{color:var(--ink-muted)}
+.book__note{flex-basis:100%;font-style:italic}
+.books:not(.books--shelf) .book__go{display:none}
+
+/* ---- shelf ---- */
+.books--shelf .books__list{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 3px;padding:0 var(--space-3);
+  background:repeating-linear-gradient(to bottom,transparent 0 var(--row),var(--ink) var(--row) calc(var(--row) + 2px),var(--part-straw) calc(var(--row) + 2px) calc(var(--row) + var(--board) - 2px),var(--ink) calc(var(--row) + var(--board) - 2px) calc(var(--row) + var(--board)));
+  border-inline:var(--outline-part) solid var(--ink);border-radius:var(--radius-sm) var(--radius-sm) 0 0;box-shadow:inset 0 var(--space-2) var(--space-4) calc(-1 * var(--space-2)) rgb(0 0 0 / .15)}
+.books--shelf .book{position:relative;display:flex;align-items:flex-end;height:var(--row);margin-bottom:var(--board);padding:0;border:0;background:none}
+.books--shelf .book__link{writing-mode:vertical-rl;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:var(--space-2);
+  box-sizing:border-box;height:var(--h);width:var(--w);padding:var(--space-3) 0;overflow:hidden;
+  border:var(--outline-fine) solid var(--ink);border-bottom:0;border-radius:3px 3px 0 0;
+  background:linear-gradient(to bottom,transparent 7%,color-mix(in srgb,var(--on) 35%,transparent) 7% 8.5%,transparent 8.5% 91.5%,color-mix(in srgb,var(--on) 35%,transparent) 91.5% 93%,transparent 93%),
+    linear-gradient(to right,rgb(0 0 0 / .14),transparent 22%,transparent 70%,rgb(0 0 0 / .18)),var(--c);
+  color:var(--on);transition:translate var(--dur-quick,.15s) var(--ease-out)}
+.books--shelf .book__title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--text-small);line-height:1}
+.books--shelf .book__author{flex-shrink:0;max-height:38%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:inherit;opacity:.8;font-family:var(--font-mono);font-size:.62rem;line-height:1}
+.books--shelf .book:nth-child(7n+3) .book__link{rotate:-2.5deg;transform-origin:0 100%}
+.books--shelf .book:hover .book__link,.books--shelf .book:focus-within .book__link,.books--shelf .book.is-out .book__link{translate:0 calc(-1 * var(--space-3));rotate:0deg}
+.books--shelf .book__link:focus-visible{outline:var(--outline-part) solid var(--accent);outline-offset:2px}
+
+.books--shelf .book__more{position:absolute;z-index:5;left:50%;bottom:calc(var(--h) + var(--space-5));translate:calc(-50% + var(--nudge,0px)) 0;width:15rem;display:none;
+  flex-direction:column;align-items:flex-start;gap:var(--space-1);padding:var(--space-3);border:var(--outline-fine) solid var(--ink);border-radius:var(--radius-sm);background:var(--ground-raised);box-shadow:var(--edge-rest);pointer-events:none}
+.books--shelf .book:hover .book__more,.books--shelf .book:focus-within .book__more,.books--shelf .book.is-out .book__more{display:flex}
+.books--shelf .book__card-title{display:block;line-height:var(--leading-ui)}
+.books--shelf .book__card-title strong{display:block;font-family:var(--font-display)}
+.books--shelf .book__shelf{display:none}
+
+@media (max-width:599px){.books{--row:12rem;--board:.75rem}.books--shelf .books__list{padding:0 var(--space-2)}}
+@media (prefers-reduced-motion:reduce){.books--shelf .book__link{transition:none}}
+.books__chips .topic.is-on[data-part]::before{border-color:var(--ground)}
