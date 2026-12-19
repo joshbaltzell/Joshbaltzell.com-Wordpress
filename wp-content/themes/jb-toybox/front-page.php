@@ -25,6 +25,9 @@ $jb_pages   = jb_nav_pages();
 $jb_social  = jb_social_links();
 ?>
 <div class="cabinet" data-cabinet>
+	<?php // Two screws hold the cabinet up (assets/js/cabinet-screws.js). Undo one and it tips; undo both and it drops. ?>
+	<button class="cabinet__screw cabinet__screw--l" type="button" data-screw="l" hidden aria-label="<?php esc_attr_e( 'Top-left screw. Press to turn it.', 'jb-toybox' ); ?>"></button>
+	<button class="cabinet__screw cabinet__screw--r" type="button" data-screw="r" hidden aria-label="<?php esc_attr_e( 'Top-right screw. Press to turn it.', 'jb-toybox' ); ?>"></button>
 	<section class="cabinet__marquee" aria-labelledby="cabinet-title">
 		<div class="cabinet__intro">
 			<h1 id="cabinet-title">

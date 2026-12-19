@@ -15,6 +15,75 @@
   border: 2px solid var(--cabinet-edge);
   border-radius: 1.125rem;
   box-shadow: 0 0.625rem 0 var(--cabinet-edge), 0 1.25rem 2rem rgb(0 0 0 / 20%);
+  position: relative;
+}
+
+/* The screws in the top corners (cabinet-screws.js). Painted the same as before; now they turn. */
+.cabinet__screw {
+  --turn: 0deg;
+  --out: 0;
+  position: absolute;
+  z-index: 3;
+  top: 0.55rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #252e17 0 16%, #acaa80 18% 43%, #28301b 47% 60%, transparent 64%);
+  cursor: grab;
+  touch-action: none;
+  transform: scale(calc(1 + var(--out) * 0.35));
+  filter: drop-shadow(0 calc(var(--out) * 3px) calc(var(--out) * 3px) rgb(0 0 0 / 45%));
+}
+
+.cabinet__screw:not([hidden]) { display: block; }
+.cabinet__screw--l { left: 0.5rem; }
+.cabinet__screw--r { right: 0.5rem; }
+
+/* The slot, which shows the turn. */
+.cabinet__screw::after {
+  content: "";
+  position: absolute;
+  inset: 44% 22%;
+  border-radius: 1px;
+  background: #252e17;
+  rotate: var(--turn);
+}
+
+/* A bigger target than the screw itself. */
+.cabinet__screw::before {
+  content: "";
+  position: absolute;
+  inset: -0.9rem;
+}
+
+.cabinet__screw:hover { animation: screw-wiggle 0.5s ease-in-out; }
+.cabinet__screw.is-turning { cursor: grabbing; animation: none; }
+.cabinet__screw:focus-visible { outline: 2px solid var(--cabinet-ink); outline-offset: 3px; }
+
+@keyframes screw-wiggle {
+  30% { rotate: -8deg; }
+  70% { rotate: 6deg; }
+}
+
+/* A screw that has come out drops down the page. */
+.cabinet__screw--loose {
+  position: fixed !important;
+  z-index: 50 !important;
+  pointer-events: none;
+}
+
+.cabinet-put-back {
+  position: fixed;
+  z-index: 60;
+  bottom: var(--space-4);
+  left: 50%;
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cabinet__screw:hover { animation: none; }
 }
 
 [data-cabinet] > .cabinet__marquee {
@@ -25,8 +94,6 @@
   padding: clamp(1.5rem, 3.5vw, 3.25rem) var(--cabinet-gutter);
   border-radius: calc(1.125rem - 2px) calc(1.125rem - 2px) 0 0;
   background:
-    radial-gradient(circle, #252e17 0 16%, #acaa80 18% 43%, #28301b 47% 60%, transparent 64%) left 0.5rem top 0.55rem / 0.875rem 0.875rem no-repeat,
-    radial-gradient(circle, #252e17 0 16%, #acaa80 18% 43%, #28301b 47% 60%, transparent 64%) right 0.5rem top 0.55rem / 0.875rem 0.875rem no-repeat,
     radial-gradient(ellipse at 28% 0%, rgb(255 246 184 / 11%), transparent 65%),
     var(--cabinet-shell);
   box-shadow: inset 0 2px 0 rgb(255 245 195 / 19%), inset 0 -2px 0 rgb(0 0 0 / 22%);

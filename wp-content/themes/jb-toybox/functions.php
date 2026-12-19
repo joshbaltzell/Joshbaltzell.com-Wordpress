@@ -78,7 +78,7 @@ function jb_toybox_enqueue_assets() {
 			wp_enqueue_style( "jb-$name", get_theme_file_uri( $file ), $previous, filemtime( get_theme_file_path( $file ) ) );
 			$previous = array( "jb-$name" );
 		}
-		foreach ( array( 'cabinet-stories', 'home-hero' ) as $name ) {
+		foreach ( array( 'cabinet-stories', 'home-hero', 'cabinet-screws' ) as $name ) {
 			$file = "assets/js/$name.js";
 			wp_enqueue_script( "jb-$name", get_theme_file_uri( $file ), array(), filemtime( get_theme_file_path( $file ) ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		}

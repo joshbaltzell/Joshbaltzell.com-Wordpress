@@ -828,9 +828,22 @@
       if (shaftEl) shaftEl.style.rotate = (tilt * 1.6).toFixed(2) + 'deg';
       rack.style.setProperty('--lean', tilt.toFixed(3)); /* play: layered covers slide their near layers with the lean */
       if (tilt && !live) startPlay();
-      if (live) { live.engine.gravity.x = tilt * 2.2; live.bodies.forEach(function (bd, i) { if (bd && !falling[i] && !bd.isStatic) M.Sleeping.set(bd, false); }); }
+      if (live) { live.engine.gravity.x = tilt * 2.2 + lean; live.bodies.forEach(function (bd, i) { if (bd && !falling[i] && !bd.isStatic) M.Sleeping.set(bd, false); }); }
       last = 0; kick();
     }
+    /* play: the home page's screws (cabinet-screws.js) can tip the whole cabinet. Gravity leans with it (detail.lean is
+       the cabinet's angle in radians, exaggerated so blocks visibly slide), and a landing jolts the pile (detail.jolt). */
+    var lean = 0;
+    if (cabinet) window.addEventListener('jb-cabinet', function (e) {
+      var d = e.detail || {};
+      if (typeof d.lean === 'number') {
+        lean = Math.max(-2, Math.min(2, Math.tan(d.lean) * 1.7 * 6));
+        if (lean && !live) startPlay();
+        if (live) { live.engine.gravity.x = tilt * 2.2 + lean; live.bodies.forEach(function (bd, i) { if (bd && !falling[i] && !bd.isStatic) M.Sleeping.set(bd, false); }); }
+        last = 0; kick();
+      }
+      if (d.jolt && canPlay()) shake();
+    });
     if (tiltEl) {
       var tDrag = null;
       tiltEl.addEventListener('pointerdown', function (e) { arm(); tDrag = { id: e.pointerId, x: e.clientX, w: tiltEl.getBoundingClientRect().width }; tiltEl.setPointerCapture(e.pointerId); tiltEl.classList.add('is-held'); e.preventDefault(); });
