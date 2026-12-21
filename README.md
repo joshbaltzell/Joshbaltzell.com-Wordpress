@@ -15,12 +15,11 @@ uploads and published posts are not here.
 | `content/` | Article and page drafts in Markdown |
 | `bin/local-links.sh` | Swaps the Local site's links to this repo for copies before a push, and back |
 | `bin/md2blocks.py` | Turns a Markdown draft into WordPress block markup |
-| `tests/` | A browser test for the home page cabinet |
+| `tests/` | A browser test for the home page cabinet, and `toy-uploads.sh`, which tests toy uploads on a throwaway WordPress |
 | `frame-recommender/` | A separate project: a recommendation engine for picture frames. See `SETUP-INSTRUCTIONS.md` |
 
-Left over from an earlier idea for the site, and not in use: the `joshbaltzell` theme,
-`mu-plugins/jb-post-types.php`, `INTERVIEW-IDEAS.md`, `ARTWORK-PROMPTS.md`,
-`content/DEPLOYMENT-GUIDE.md`, the interview in `content/`, and `docker-compose.yml`.
+`docker-compose.yml` is an older WordPress setup on port 8080 with an empty database. The site is
+worked on in Local, not there.
 
 ## Working on it
 
