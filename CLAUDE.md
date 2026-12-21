@@ -6,11 +6,12 @@ This repo (`Joshbaltzell.com-Wordpress`) holds the code for joshbaltzell.com, a 
 
 | Directory | What It Is | Status |
 |---|---|---|
-| `wp-content/themes/jb-toybox/` | The site's theme, built from the Josh Baltzell design system | Built and checked in Local. Not deployed. |
-| `wp-content/mu-plugins/jb-toybox-content.php` | Post meta for toys, photographs and special stack blocks, plus the "Post details" box in the editor | In use by the theme. |
-| `wp-content/themes/joshbaltzell/` | Custom block theme (watercolor aesthetic, `ai_interview` templates) | Never deployed to production. Being replaced by a new design system. |
-| `wp-content/mu-plugins/jb-post-types.php` | Registers the `ai_interview` post type and `interview_topic` taxonomy | Tied to the old interview concept. |
-| `content/` | One unpublished interview and a publishing guide | Left over from the interview concept. |
+| `wp-content/themes/jb-toybox/` | The site's theme, built from the Josh Baltzell design system | Live on production. |
+| `wp-content/mu-plugins/jb-toybox-content.php` | Post meta for toys, photographs and special stack blocks, plus the "Post details" box in the editor | Live on production. |
+| `wp-content/mu-plugins/jb-comment-guard.php`, `jb-search-visibility.php`, `jb-toy-files.php` | Comment spam guard, search indexing on production only, and toy uploads with `/play/` | Live on production. |
+| `wp-content/themes/joshbaltzell/` | Custom block theme (watercolor aesthetic, `ai_interview` templates) | Not in use. Replaced by `jb-toybox`. |
+| `wp-content/mu-plugins/jb-post-types.php` | Registers the `ai_interview` post type and `interview_topic` taxonomy | Not in use. Tied to the old interview concept. |
+| `content/` | Article and page drafts in Markdown (A Patch of Sky, Customs House, the Books article, Privacy) | In use. The interview and `DEPLOYMENT-GUIDE.md` are left over from the interview concept. |
 | `frame-recommender/` | ML recommendation engine for custom picture frames (Adobe Commerce, scikit-learn, FastAPI) | Built. Unrelated to the website. |
 
 The Quotable Slack bot (`slack-interview-bot/`) and the JB AI Interviewer plugin were removed in November 2026. Both remain in git history.
@@ -19,16 +20,22 @@ The Quotable Slack bot (`slack-interview-bot/`) and the JB AI Interviewer plugin
 
 The site is a personal workshop: toys, code posts, design posts, writing, and photographs. It stays on WordPress.
 
+**The site is live, and the live database is the real one.** It holds the Most read counts (`jb_views`), readers' guesses (`jb_guesses`), comments and edits made in the live admin. **Never push Local with "Include database", and never suggest it.** Code ships as a files-only Local push of `wp-content/themes/jb-toybox`, plus a must-use plugin only when it changed. Text and settings are edited in the live admin. Don't push `uploads` either: live may hold newer files. The steps are in `LAUNCH.md`.
+
 Still to do:
-- Launch: push Local (theme, content, database) to WP Engine production. The steps are in `LAUNCH.md`.
+- Ship commit 0e75d5b (book covers fetched ahead), and update the live Privacy page's Open Library paragraph from `content/privacy.md` when it goes out.
+- Reactivate and reconnect Site Kit on production, which looks inactive.
+- Delete the old site's unused plugins and themes from production, after a backup point. The list is in `LAUNCH.md`.
+- Finish the two drafts: Customs House (1071) and the Books article (1120).
+- Browser-Games: merge `patch-of-sky-fixes` (pushed, not merged).
 - Games repo side: the `play` subdomain, frozen versions, and a game list file.
 - Make the 404 page more fun. Today it is a tilted "Not found" block on a ledge, then a row of real blocks under "Things that did land" (`404.php`).
-- Bring the workshop-ideas toys onto the site: the pricing article ("Pricing and repricing, in six toys you can play", ID 1012, `/pricing-and-repricing/`, published in Local) embeds the four Lemonade lessons (`lemonade-1-find-your-price` v1, `lemonade-2-customers-are-human` v1, `lemonade-3-a-stand-across-the-street` v4, titled "One competitor", `lemonade-4-two-competitors` v5; they share `toys/lemonade-engine/` on `claude/workshop-ideas`, and a ZIP gets copies of `kit/` and `lemonade-engine/` with the `../` paths rewritten), then The Repricer Spiral v2 and Twelve Reviews v2, all at height 720 with light and dark posters. The original Price the Lemonade (v2) is still uploaded but no longer embedded. Each toy still needs a toy post (drafts are the `POST.md` files). `[text_toys]` goes on the About page once that branch is merged.
-- After launch: a GitHub Action in Browser-Games that runs `tools/pack.js` for games changed on `main` and uploads them to production as new versions. It needs an upload endpoint in `jb-toy-files.php` signed in with an application password (a GitHub secret). Don't turn it on before launch: a Local push with the database and uploads would wipe what it uploaded, so later pushes should leave those out.
+- Bring the workshop-ideas toys onto the site: the pricing article ("Pricing and repricing, in six toys you can play", ID 1012, `/pricing-and-repricing/`, live) embeds the four Lemonade lessons (`lemonade-1-find-your-price` v1, `lemonade-2-customers-are-human` v1, `lemonade-3-a-stand-across-the-street` v4, titled "One competitor", `lemonade-4-two-competitors` v5; they share `toys/lemonade-engine/` on `claude/workshop-ideas`, and a ZIP gets copies of `kit/` and `lemonade-engine/` with the `../` paths rewritten), then The Repricer Spiral v2 and Twelve Reviews v2, all at height 720 with light and dark posters. The original Price the Lemonade (v2) is still uploaded but no longer embedded. Each toy still needs a toy post (drafts are the `POST.md` files). `[text_toys]` goes on the About page once that branch is merged.
+- A GitHub Action in Browser-Games that runs `tools/pack.js` for games changed on `main` and uploads them to production as new versions. It needs an upload endpoint in `jb-toy-files.php` signed in with an application password (a GitHub secret). A Local push that included the database or uploads could wipe what it uploaded, which is one more reason to push neither.
 
-**Interactive articles** start from the theme's "Interactive article" block pattern (`patterns/interactive-article.php`): why it exists, the `[game]` embed, Try this first, What it shows, How the model works, Where it's simplified, Sources. Drafts live in `content/`. The first is Customs House (`content/customs-house.md`, post 1071 in Local, a draft), the tariff game from Browser-Games uploaded as toy `customs-house` v1; its embed poster is a separate 16:9 image so it doesn't repeat the featured image.
+**Interactive articles** start from the theme's "Interactive article" block pattern (`patterns/interactive-article.php`): why it exists, the `[game]` embed, Try this first, What it shows, How the model works, Where it's simplified, Sources. Drafts live in `content/`. The first is Customs House (`content/customs-house.md`, post 1071, a draft, not live), the tariff game from Browser-Games uploaded as toy `customs-house` v1; its embed poster is a separate 16:9 image so it doesn't repeat the featured image.
 
-Comment spam is handled by `wp-content/mu-plugins/jb-comment-guard.php` (a signed stamp and a decoy field on the comment form, no outside service). It reaches production with the launch.
+Comment spam is handled by `wp-content/mu-plugins/jb-comment-guard.php` (a signed stamp and a decoy field on the comment form, no outside service). It is live.
 
 ## The Theme (wp-content/themes/jb-toybox/)
 
@@ -54,9 +61,9 @@ The design system is the source of truth: https://claude.ai/artifact/X3s5eC5Atjv
 - **Custom block designs are made in WordPress, not in the theme.** The post editor's Post details box has a "Block design" group: cover (featured image, looping video, or live cover code), face, text and title colours, title typeface (site faces, Rubik Dirt, or an uploaded WOFF2), capitals, "knocked about" wear, and custom CSS where `&` means this post's block. `jb_block_design()` in `inc/template-tags.php` turns those into the block's classes, CSS variables, cover markup and a scoped `<style>`. Live covers run in `<iframe sandbox="allow-scripts">` (no same-origin), can't be clicked, load only on screen, unload off screen, hear `{jb:'pause'}` / `{jb:'play'}`, and never load under reduced motion (`site.js`). Code fields and font uploads are administrator-only (`unfiltered_html`); WP-CLI scripts that set them need `--user=1`. Gyms of War and Jam Tunnel are set up this way, and so is Hal's Minigolf (Super Nintendo look, still the green of its kind: the game's own pixel art as the cover, zoomed in 18% with `image-rendering: pixelated`; an SVG pixelate filter in a data URL on the walls (`&::before`) but not the words; Press Start 2P uploaded as its title font; a dithered face and no glare). Don't add new designs to the theme.
 - The "Special block" field still offers the built-in rules: Sun and Black hole (from the design system, in `stack.js`) and Pond (`assets/js/stack-rules.js`, sprites in `assets/img/rules/pond/`). Pond also has `over`: a little water on the inner floor of its glass box, by the date, that beads, merges and splits as the box moves (it reads the box's angle and acceleration).
 - A rule may leave out `art()` (the block keeps its own cover) and add `over(g, scene)`, which draws in front of the whole pile with every block's screen position (documented at the top of `stack.js`). **Microbes** uses it: Look Alive's microbes (lavender rods, some in short chains, and red rings, like bacteria under a microscope) live inside its glass case over the cover; the glass is cracked in the top-right corner, and now and then one escapes through it, crawls the frame, crosses to nearby blocks, and fades out about a minute later. The colony divides to replace it. Over-rules get each block's cover rectangle as `c`. **Ants** (Picnic Raid, `rule` = `ants` in Local) works the same way: a few red ants mill around the rim, and every 15 to 25 seconds a single-file column follows a leader to a nearby block and back, carrying crumbs home. Look Alive has `rule` = `microbes` in Local.
-- **Saved addresses are site paths.** Posters in `[game]`, picture layers, uploaded fonts and Play links are stored as `/wp-content/…` or `/play/…`, never `http://localhost:10058/…`, and printed through `jb_site_url()` (`inc/template-tags.php`), which adds the site's domain and the page's scheme. A database pushed to staging or production then never carries the wrong domain or an `http://` address that an `https://` page would block. Toy files stores new Play links as paths too.
+- **Saved addresses are site paths.** Posters in `[game]`, picture layers, uploaded fonts and Play links are stored as `/wp-content/…` or `/play/…`, never `http://localhost:10058/…`, and printed through `jb_site_url()` (`inc/template-tags.php`), which adds the site's domain and the page's scheme. Content moved between Local, staging and production then never carries the wrong domain or an `http://` address that an `https://` page would block. Toy files stores new Play links as paths too.
 - The stack script and Matter.js 0.19.0 (bundled in `assets/js/vendor/`) load only on pages that have a stack.
-- Google Analytics runs on production through Google's **Site Kit** plugin (installed and connected on production only, not in Local). The theme also has its own Analytics field (`jb_ga_id`, `inc/analytics.php`, live site only, never for logged-in users); leave it empty while Site Kit is in use, or visits are tagged twice.
+- Google Analytics is meant to run on production through Google's **Site Kit** plugin (production only, not in Local). As of 2026-12-21 it looks inactive there, with no Google tag on the home page, and needs reactivating and reconnecting. The theme also has its own Analytics field (`jb_ga_id`, `inc/analytics.php`, live site only, never for logged-in users); leave it empty while Site Kit is in use, or visits are tagged twice.
 - **Share cards** (`inc/share.php`): a meta description, Open Graph and X card tags, and JSON-LD (WebSite on the home page, BlogPosting on posts) in `<head>`. A post's card is its title, Excerpt and featured image (`large` size); the home page, pages without a featured image and lists use `assets/img/share.jpg` (1200×630). The X handle comes from `jb_link_x`. Posts get a Share line in the spine (system share sheet on phones, copy link elsewhere, `site.js`), and the feed carries each post's featured image. If an SEO plugin is ever added, remove these tags or they double up.
 - X, Instagram and LinkedIn addresses are set in Settings → General (`jb_link_x`, `jb_link_instagram`, `jb_link_linkedin`, `inc/social.php`). Each one shows in the footer, under the home page introduction ("Also on …") and at the end of the About page once it has an address, with `rel="me"`.
 - The home page introduction is the front page's (ID 802) Excerpt; the site tagline is "Games, toys and notes on design, code and AI". On phones the pile's buttons and tilt handle roll up behind a Controls button, the status line is for screen readers only, and the home page's kind list is hidden, so the pile is on the first screen.
@@ -64,33 +71,33 @@ The design system is the source of truth: https://claude.ai/artifact/X3s5eC5Atjv
 - Toys carry a type of Game or Toy (`toy_type`); the only tags are `game` and `toy`, used as the Toys list filters, and any post can carry a "Started from" credit (`credit_name`, `credit_url`).
 - **Hidden toys** (all reset on reload unless noted): the home page cabinet's corner screws come undone (`cabinet-screws.js`); one letter of the site name sits crooked and can be dragged off (`lost-found.js`, up to three a visit); anything that falls off lands in a "Lost and found" line in the footer's small print, kept in `localStorage` (`jb-lost-found`); the home page lever jams after five quick pulls and complains when there is nothing left (`stack.js`); "Use motion" in the pile's controls on touch devices leans the pile with the phone's tilt and shakes it on a shake (`jb-motion-sensors`); and the home page source, the footer and the console carry a note for people who look.
 - **Books** (`inc/books.php`, `page-books.php`, `books.css`, `books.js`): Pages → Book list takes the Audible library spreadsheet (.xlsx or .csv); rows with anything in "Suggested" become the list. Each book's shelf (six, set in `jb_book_shelves()`), series and number, page count, first-published year, a short summary (written for the site, not copied from publishers) and an optional note are set on that screen and survive re-uploads (pages and years were filled from Open Library). The published page with the slug `books` shows spines on shelves (thickness from pages, sized so title and author fit, a series standing together with its name on each spine and a label on the shelf) or a list, sorted by author by default, with shelf chips; clicking a book slides it out (the book beside the gap leans into it), turns it as a 3D box from spine to cover, and swings the cover open onto a paper spread in a dialog with its details, summary, the note, and Audible and Amazon links; closing puts it back the same way (Web Animations in `books.js`; reduced motion and List view fade). The cover shows the book's Open Library cover picture (an Open Library cover number per book, on Pages → Book list; 94 of 103 found and checked by eye), loaded from covers.openlibrary.org ahead of time for the books on screen (four at a time, skipped under Save-Data) and at once for one that is pointed at or pressed, so it is there when the book turns, with a credit line under the shelves and a line on the Privacy page; books without one keep the lettered cover. A spine keeps a subtitle when the part before it is the series name (Commune: Book Two), and every book in a series stands at one height. Spines take their colours from their cover (`spine` = "#spine #lettering", worked out once from the cover pictures with readable contrast, editable on Pages → Book list); books without one keep their shelf colour. Every spine carries a library label: the shelf's code (SF, FIC, MEM, BIO, SCI, BUS, set in `jb_book_shelves()`) over the first three letters of the author's surname, under a band in the shelf's colour (`--shelf`), which matches the chips. No ratings: everything on the list is a recommendation. An Amazon Associates tag saved on that screen goes on the Amazon links only, with a disclosure line. Stored in the `jb_books` option, so it lives in the database, not in git.
-- In Local, the 23 games from the Browser-Games repo are published toy posts, and the About page is published. None of that content is in git; it lives in the Local database.
+- Published content lives in the live database, not in git: 21 toy posts, 8 writing posts, and the Books, Work, About and Privacy pages (as of 2026-12-21).
 
 ## Production (WP Engine)
 
-Production does not run anything from this repo. It runs:
-- Astra theme with an Elementor-built home page
-- Elementor, Elementor Pro, Astra Starter Sites, Genesis Blocks, WPForms Lite
-- 6 blog posts from April 2023, plain permalinks
+Live at https://www.joshbaltzell.com (the bare domain redirects to www). As of 2026-12-21:
+- WordPress 7.1.5, the `jb-toybox` theme and our four must-use plugins, with pretty permalinks (`/%postname%/`).
+- The live database is the real one. See "Site Direction" for the rule and `LAUNCH.md` for the steps.
+- Files left from the old site, with nothing to suggest they are active: Elementor, Starter Templates (`astra-sites`), Genesis Blocks, WPForms Lite, Akismet, and the Astra and Genesis Block Theme themes. Elementor Pro could not be confirmed from outside.
 
 ## Local Development
 
-The site runs in Local (by WP Engine), pulled from the production environment:
+The site runs in Local (by WP Engine). Its database is a working copy, not the live one:
 - Files: `/Users/joshbaltzell/Local Sites/joshbaltzell.com/app/public`
 - URL: http://localhost:10058/
 - The Local site folder is not a git repo. This repo is the source of truth for custom code.
 
 Local setup details:
-- `themes/jb-toybox`, `mu-plugins/jb-toybox-content.php`, `mu-plugins/jb-comment-guard.php` and `mu-plugins/jb-search-visibility.php` are symlinked from this repo into the Local site, so repo edits show up immediately. `bin/local-links.sh copy|link|status` swaps them for real copies before a push and back after.
+- `themes/jb-toybox`, `mu-plugins/jb-toybox-content.php`, `mu-plugins/jb-comment-guard.php`, `mu-plugins/jb-search-visibility.php` and `mu-plugins/jb-toy-files.php` are symlinked from this repo into the Local site, so repo edits show up immediately. `bin/local-links.sh copy|link|status` swaps them for real copies before a push and back after. In copy mode, repo edits don't show in Local. `copy` skips anything already copied, and `link` stops if a copy differs from the repo, so commits made after `copy` need the "Stale copies" steps in `LAUNCH.md`.
 - `jb-toybox` is the active theme in Local. Elementor, Elementor Pro, Astra Starter Sites and Genesis Blocks are deactivated there. To see the old site, activate Astra and those plugins again.
-- The six 2023 posts were migrated in Local only: all are in Writing, their old categories became tags, Elementor no longer controls three of them, and bold-paragraph headings became real headings.
-- Local uses pretty permalinks (`/%postname%/`); production still uses plain.
+- The six 2023 posts were migrated before the launch: all are in Writing, their old categories became tags, Elementor no longer controls three of them, and bold-paragraph headings became real headings.
+- Posts in Local and production have the same IDs so far. That won't hold for posts created separately in each, so check the ID before editing by number.
 - WP-CLI: run `. "/Users/joshbaltzell/Local Sites/joshbaltzell.com/app/.envrc"` first, then `wp` from `app/public`. `wp db query` fails on the socket; other commands work.
 - Database backups in the Local site folder under `app/sql/`: `before-prep-2026-11-22.sql` (as pulled) and `before-theme-2026-11-22.sql` (before the theme switch and post migration).
-- Local is connected to WP Engine **production**. Don't push from Local while the symlinks are in place; run `bin/local-links.sh copy` first.
+- Local is connected to WP Engine **production**. Push files only, never the database. Don't push while the symlinks are in place; run `bin/local-links.sh copy` first.
 - Git push to WP Engine (`staging` remote) is refused for this Mac's key, so Local's Push is the deploy route.
 - Search engines index production only: `mu-plugins/jb-search-visibility.php` forces `blog_public` to 1 on the joshbaltzell.com host and 0 everywhere else, so the Settings → Reading checkbox has no effect.
-- Backup before launch prep: `app/sql/before-launch-prep-2026-11-24.sql`. Since then the 567 held spam comments were deleted, pings closed on every post, and the Sample Page and the lorem-ipsum Home (ID 6) set to draft.
+- Local backup from before the launch prep: `app/sql/before-launch-prep-2026-11-24.sql`. After it, the 567 held spam comments were deleted, pings closed on every post, and the Sample Page and the lorem-ipsum Home (ID 6) set to draft.
 
 ## Toys
 
@@ -98,16 +105,12 @@ Small toys can live in WordPress: **Posts → Toy files** (`mu-plugins/jb-toy-fi
 
 The 20 Browser-Games games are uploaded this way (v1 each, made by `node tools/pack.js` in that repo, which writes `dist/<game>.zip`), and every game post's Play link is `/play/<game>/`. To update a game: `node tools/pack.js <game>` and upload the zip under the same name. The games are still live on GitHub Pages too (`joshbaltzell.github.io/Browser-Games/games/<game>/`), which is where Play pointed before.
 
-
-Toys are static builds hosted outside WordPress. The first set is the games in `github.com/joshbaltzell/Browser-Games`, live on GitHub Pages. Agreed approach:
-- Games stay in their own repo, served from a subdomain (planned: `play.joshbaltzell.com`).
-- Each toy gets a `toy` post with a Play link to the live build.
-- An article about a specific version embeds a frozen copy (planned: `/archive/<game>/v<n>/` in the games repo), never the live build.
+An article about a specific version embeds that version (`version="1"`), never the newest one. An earlier plan to serve the games from `play.joshbaltzell.com`, with frozen copies under `/archive/<game>/v<n>/` in the games repo, has not been built.
 
 The root `docker-compose.yml` is an older, separate WordPress setup on port 8080 with an empty database.
 
 ## Git Workflow
-- Working branch: `claude/wordpress-ai-interview-setup-G4cob`
+- Working branch: `claude/toybox-theme` (`claude/wordpress-ai-interview-setup-G4cob` is GitHub's default branch)
 - Remotes: `origin` (GitHub) and `staging` (WP Engine `joshstg` install)
-- Always push with: `git push -u origin <branch-name>`
+- Push with `git push -u origin <branch-name>`, and only when asked. This is separate from shipping to the live site.
 - Commit messages should be descriptive (what + why)

@@ -1,108 +1,128 @@
-# Launch runbook: JB Toybox on joshbaltzell.com
+# Shipping changes to joshbaltzell.com
 
-The launch pushes the Local site (theme, content and database) to the WP Engine
-**production** environment with Local's Push. Local is already connected to production
-(Local → Josh Baltzell Website → Connect shows WP Engine, production).
+The site is live on WP Engine production at https://www.joshbaltzell.com (the bare domain
+redirects to www). This page covers how to ship a change, what is left from the launch,
+and a short record of the launch itself.
 
-Git push to WP Engine is not an option from this Mac: `git@git.wpengine.com` refuses the
-`wpegitkey` key. Local's Push doesn't need it.
+## The one rule: never push the database
 
-## What was prepared on 2026-11-24
+> **NEVER tick "Include database" in a Local push.** The live database is the real one.
+> It holds the Most read counts (`jb_views`), readers' guesses (`jb_guesses`), comments,
+> and every edit made in the live admin. A push with the database replaces all of it with
+> Local's older copy, and disconnects Site Kit.
 
-- **Spam.** The 567 comments waiting in moderation were all spam and are deleted in
-  Local. `wp-content/mu-plugins/jb-comment-guard.php` now refuses comments that arrive
-  without a signed stamp from the form, with a filled-in decoy field, in under 3
-  seconds, or with a stamp over 14 days old. Pingbacks and trackbacks are refused and
-  closed on every post. It needs no plugin and no account. Tested in Local: five fake
-  submissions were refused and a real one went through to moderation.
-- **Leftover pages.** "Sample Page" and the lorem-ipsum "Home" (ID 6) are drafts now.
-  The live home page is still `home-2` (ID 802), drawn by `front-page.php`.
-- **Checks.** All 48 public URLs in Local return 200. Old plain links like `/?p=1`
-  redirect to the new addresses, so switching permalinks breaks no links. All 23 Play
-  links return 200. No PHP errors.
-- **Backup.** Database before this prep: `app/sql/before-launch-prep-2026-11-24.sql`.
-- **`bin/local-links.sh`** swaps the symlinks in the Local site for real copies before
-  the push, and back afterwards.
+Where each kind of change goes:
 
-## Decide before pushing
+| Change | How it goes live |
+|---|---|
+| Theme code | Files-only Local push of `wp-content/themes/jb-toybox` |
+| Must-use plugins | The same push, with the changed `mu-plugins` files ticked, only when they changed |
+| Text, posts, settings, the book list | Edited in the live admin |
+| A new toy, or a new version of one | Live admin → Posts → Toy files |
+| Pictures and other uploads | Live admin → Media. Don't push the `uploads` folder: live may hold newer files |
 
-0. **Look Alive's post describes the new version of the game** (seventeen dishes, three waters, the ending).
-   That version is only on the Browser-Games branch `look-alive-wave-2`; the live game (`main`, GitHub Pages)
-   is still the ten-dish one. Merge that branch first, or put the old text back (a WordPress revision of the
-   post has it). The same goes for the Browser-Games branch `mobile-pass`: every game's "Plays on" now says
-   whether it works on a phone, needs turning sideways or needs a computer, and Mabel and Launch Window describe
-   their touch controls. Merge it to `main` so the live games match.
-00. **Instagram address** (optional): Settings → General. LinkedIn and X are set.
+## How to ship a change now
 
-1. **Search engines: decided, nothing to do.** Production only. `jb-search-visibility.php`
-   turns indexing on when the site's address is joshbaltzell.com and off everywhere else,
-   whatever the database says. Check after the push: view source on the live home page
-   should have no `noindex` meta tag.
-2. **Timezone.** The site is on UTC, so post dates can land a day off. Set a city in
-   Settings → General if that matters.
-3. **Anything new on production since 2026-11-22?** The database push replaces
-   production's database. As far as anyone knows, only spam has come in since the pull.
-
-## Launch steps
-
-1. **Back up production.** WP Engine portal → the production environment → Backup points →
-   Back up now. Note the time; this is the rollback.
-2. **Check PHP.** In the same portal, production must be on PHP 8.1 or newer (the theme
-   requires 8.1; Local runs 8.2).
-3. **Copy the linked files into Local:**
+1. **Commit first.** The copies in step 3 are taken from the repo's working files, so
+   check that `git status` is clean and the right branch is checked out.
+2. **Make a backup point.** WP Engine portal → production → Backup points → Back up now.
+3. **Swap the links for copies:**
    ```sh
    cd ~/Documents/GitHub/joshbaltzell.com
    bin/local-links.sh copy
    bin/local-links.sh status   # every line should start with "copy"
    ```
-4. **Push.** Local → Josh Baltzell Website → Connect → Push to production.
-   - Tick **Include database**.
-   - Under files, push `wp-content/themes/jb-toybox`, `wp-content/mu-plugins` (four
-     files of ours: content, comment guard, search visibility, toy files) and
-     `wp-content/uploads`. Plugins don't need pushing: their files are already on
-     production, and the database decides which ones are on.
-   - **Tick `mu-plugins` explicitly.** On the first staging push our four must-use plugins did not arrive, so the embeds were empty and `/play/` fell through. After the push, Plugins → Must-Use must list JB Comment Guard, JB Search Visibility, JB Toy Files and JB Toybox Content beside WP Engine's own (10 in all). The admin page can be cached right after a cache flush, so reload before worrying.
-   - **Check Settings → General afterwards:** both the WordPress Address and the Site Address should start with `https://`. Staging came over with an `http://` WordPress Address. The theme copes, but fix it anyway.
-5. **Put the links back:** `bin/local-links.sh link`. If it stops because a copy differs
-   from the repo, something was edited in Local during the push. Compare before
-   relinking.
-6. **On production** (wp-admin):
-   - Settings → Permalinks → Save. This rebuilds the rules for `/%postname%/`.
-   - WP Engine portal → Clear all caches.
-7. **Smoke test** in a private window:
-   - [ ] View source on the home page: no `noindex` robots tag (the live site has one today).
-   - [ ] Home: the pile rises and settles at the top of the well, newest first, blocks can be thrown, the
-         lever (bottom of the screen, on the well's edge) and the Pile/Shelf switch work.
-   - [ ] Look Alive: microbes drift inside its case and now and then escape through the crack at the top right.
-   - [ ] Picnic Raid: ants mill around its rim and, every 15 to 25 seconds, march to a nearby block.
-   - [ ] Pond Chorus: the frog croaks and a little water sloshes on its floor when the box moves.
-   - [ ] Nerf the Wolves: move the pointer across it, or tilt the well; the layers separate.
-   - [ ] Hal's Minigolf: pixelated walls and the pixel title typeface (Chrome; other browsers may skip the filter).
-   - [ ] `/toys/` with the Games/Toys chips, and `/writing/`.
-   - [ ] One game post: Play goes to `/play/<game>/` and opens the game from `/wp-content/uploads/toys/`. Gyms of War's live cover runs.
-   - [ ] `/pricing-and-repricing/`: Play on a Lemonade lesson, then Open full page opens it in a sheet and Close returns to the article.
-   - [ ] `/about/` shows in the nav and loads.
-   - [ ] `/?p=1` redirects to the Amazon marketplace post.
-   - [ ] A missing page shows the 404 page.
-   - [ ] On a 2023 post, wait a few seconds and leave a comment. It should be held for
-         moderation. Then delete it.
-   - [ ] Phone: hold to pick up a block, and dark mode.
+   If a line said `skip … (already a copy)`, that copy may be old. See "Stale copies" below.
+4. **Push files only.** Local → Josh Baltzell Website → Connect → Push to production.
+   - Leave **Include database** unticked.
+   - Tick `wp-content/themes/jb-toybox` and nothing else.
+   - If a must-use plugin changed, tick that file explicitly too. Ours are
+     `jb-comment-guard.php`, `jb-search-visibility.php`, `jb-toy-files.php` and
+     `jb-toybox-content.php`.
+   - Leave plugins and `uploads` unticked.
+5. **Clear the caches.** WP Engine portal → production → Clear all caches.
+6. **Smoke test** (below).
+7. **Put the links back:** `bin/local-links.sh link`, then `status`. Every line should
+   start with `link`.
 
-## After launch (no rush)
+Git push to WP Engine is not an option from this Mac (`git.wpengine.com` refuses its key),
+so Local's Push is the route.
 
-- Production still has Astra, Elementor, Elementor Pro, Astra Starter Sites, Genesis
-  Blocks and WPForms Lite installed. After the push all but WPForms are inactive.
-  WPForms Lite (1.8.1.1, out of date) was deactivated in Local on 2026-11-25, so the
-  push turns it off on production too. Nothing on the new site uses it. Deleting the unused ones reduces what needs updating.
-- Akismet is installed but inactive. If spam still gets through the guard, turn it on
-  with a free personal key.
-- Update CLAUDE.md's "Production" section to describe the new site.
+### Stale copies
 
-## Later pushes
+While the site is in copy mode, repo edits don't show in Local. `copy` also skips anything
+that is already a copy, so a commit made after `copy` is not in what gets pushed.
 
-- **Analytics is Google Site Kit, which lives only on production.** A push that includes the database from Local switches Site Kit off and drops its Google connection. After any database push: Plugins → activate Site Kit, reconnect it, and check that Google Analytics Realtime shows visits. Pushes of files only (theme, `mu-plugins`) don't touch it.
-- Leave the theme's own Google Analytics ID field (Settings → General) empty while Site Kit is in use.
+The fix is to go back to links and copy again: `link`, then `copy`. But `link` stops when a
+copy differs from the repo, which is the case here. It lists the files that differ:
 
-## Rollback
+- **If the only differences are the new commits,** delete that stale copy from the Local
+  site's `wp-content` folder (not from the repo), then run `link` and `copy` again.
+- **If something was edited in Local,** bring that edit into the repo first.
 
-WP Engine portal → Backup points → restore the backup from step 1 (files and database).
+### Smoke test
+
+In a private window. The first four are for every push; the rest are for when that part changed.
+
+- [ ] Home: the pile rises and settles, newest first. Blocks can be thrown, and the lever
+      and the Pile/Shelf switch work.
+- [ ] One toy post: Play goes to `/play/<game>/` and opens the game.
+- [ ] `/books/` at phone size: tap a book. It turns, shows its cover and opens.
+- [ ] The change you shipped is there. If not, clear the caches again and reload.
+- [ ] Special blocks: Look Alive's microbes, Picnic Raid's ants, Pond Chorus's water,
+      Nerf the Wolves' layers, Hal's Minigolf's pixels, Gyms of War's live cover.
+- [ ] `/toys/` with the Games and Toys chips, and `/writing/`.
+- [ ] `/a-patch-of-sky/`: all four toys load.
+- [ ] `/pricing-and-repricing/`: Play on a lesson, then Open full page, then Close.
+- [ ] `/work/`, `/about/` and `/privacy-policy/` load. A made-up address shows the 404 page.
+- [ ] Phone: hold to pick up a block, and dark mode.
+- [ ] After a must-use plugin push: Plugins → Must-Use lists JB Comment Guard, JB Search
+      Visibility, JB Toy Files and JB Toybox Content. The home page source has no
+      `noindex`. A test comment is held for moderation (wait a few seconds before sending
+      it, then delete it).
+
+### Rollback
+
+- **A bad theme or plugin change:** revert the commit, then ship again with the steps
+  above. This leaves the database alone, so try it first.
+- **The site is down or the push went wrong:** WP Engine portal → Backup points → restore
+  the one from step 2. Restoring a backup's **database** loses every count, guess, comment
+  and admin edit made since that backup. If the portal offers files only, choose that.
+
+## After launch, still to do
+
+As of 2026-12-21, seen from outside the admin.
+
+- [ ] **Ship commit 0e75d5b** (book covers load ahead for the books on screen). It is in
+      the repo but not live.
+- [ ] **Update the live Privacy page** when that goes out: copy the Open Library paragraph
+      from `content/privacy.md`.
+- [ ] **Turn analytics back on.** Site Kit's files are on production but it looks
+      inactive, and the home page has no Google tag. Plugins → activate Site Kit,
+      reconnect it, then check that Realtime shows a visit. Leave the theme's own Google
+      Analytics field (Settings → General) empty while Site Kit is in use, or visits
+      count twice.
+- [ ] **Remove what the old site left behind,** after a backup point. These still have
+      files on production, and nothing suggests they are active: Elementor, Starter
+      Templates (`astra-sites`), Genesis Blocks, WPForms Lite, Akismet, and the Astra and
+      Genesis Block Theme themes. Elementor Pro could not be confirmed from outside; look
+      in Plugins. Akismet is the one to consider keeping, as a second line if spam gets
+      past the comment guard. Keep one default WordPress theme as a fallback.
+- [ ] **Check the Books page's featured image.** Without one its share card is the generic one.
+- [ ] **Drafts, not live:** Customs House (post 1071) and the Books article (post 1120).
+
+## History: the launch (late 2026)
+
+A record only. **Don't follow this as a procedure.** The launch replaced production's old
+database with Local's, once, before the new site had any readers' data to lose. That is no longer
+true. The original steps are in this file's git history.
+
+- Before launch: 567 spam comments were deleted, pingbacks were closed, and the comment
+  guard was added. "Sample Page" and an old lorem-ipsum "Home" (ID 6) became drafts.
+- Old plain links such as `/?p=1` redirect to the new addresses.
+- On the first staging push the must-use plugins did not arrive until they were ticked
+  explicitly. That is why step 4 says so.
+- Staging came over with an `http://` WordPress Address. Both addresses in
+  Settings → General should start with `https://`.
+- Local's database from before the launch prep: `app/sql/before-launch-prep-2026-11-24.sql`
+  in the Local site folder.
