@@ -4,7 +4,7 @@
     python3 bin/md2blocks.py content/patch-of-sky.md out.html lead.txt
 
 Handles what the drafts use: ## headings, paragraphs with [links](…), **bold** and inline HTML, "- " lists,
-[game …] shortcodes, ![alt](src "caption") images, raw HTML blocks (a block that starts with "<"), and the
+[game …] and [guess_results …] shortcodes, ![alt](src "caption") images, raw HTML blocks (a block that starts with "<"), and the
 "**Lead (Excerpt):**" line, which is written to the third file instead of the body. <!-- comments --> are dropped.
 """
 import re
@@ -37,7 +37,7 @@ for b in blocks:
         out.append('<!-- wp:image {"sizeSlug":"full","linkDestination":"none"} -->\n<figure class="wp-block-image size-full"><img src="%s" alt="%s"/>%s</figure>\n<!-- /wp:image -->' % (url, alt.replace('"', '&quot;'), cap_html))
     elif b.startswith('## '):
         out.append('<!-- wp:heading -->\n<h2 class="wp-block-heading">%s</h2>\n<!-- /wp:heading -->' % inline(b[3:]))
-    elif b.startswith('[game'):
+    elif b.startswith(('[game', '[guess_results')):
         out.append('<!-- wp:shortcode -->\n%s\n<!-- /wp:shortcode -->' % b)
     elif b.startswith('- '):
         items = re.split(r'\n(?=- )', b)

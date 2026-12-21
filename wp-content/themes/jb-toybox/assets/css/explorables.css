@@ -123,6 +123,26 @@
 
 .guess__bar--answer { background: var(--primary); }
 
+/* [guess_results]: a count and its share are too wide to sit beside a bar, so they go under it.
+   To fit a 360px screen the cells give up their left padding, and the share takes a line of its own. */
+.guess__chart--shares th,
+.guess__chart--shares td { padding-inline-start: 0; }
+/* Both columns the same width, so a bar of one length means one share in either. */
+.guess__chart--shares td,
+.guess__chart--shares td:last-child { padding-inline-end: var(--space-2); }
+
+.guess__chart--shares .guess__bar {
+  display: block;
+  width: calc(var(--w) * 100%);
+  margin-inline-end: 0;
+}
+
+@media (max-width: 599px) {
+  .guess__chart--shares { table-layout: fixed; }
+  .guess__chart--shares thead th + th { width: 30%; }
+  .guess__share { display: block; }
+}
+
 /* How sure a number is: a small tag after it. */
 .sure {
   display: inline-block;
