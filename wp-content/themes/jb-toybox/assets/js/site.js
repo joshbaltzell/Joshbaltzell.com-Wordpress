@@ -1,17 +1,34 @@
 /* Josh Baltzell: the shell's only script besides the stack.
    A game frame is a <details> holding an <iframe>. Closing it would only hide the game, which would keep
    running and keep playing sound. This empties the frame on Stop and loads it again on Play.
-   Without this script the frame still opens and plays. */
+   Without this script the frame still opens and plays.
+   On a small screen the open game is sized to fit (wp.css), and Play brings it to the top of the screen. */
 (function () {
   'use strict';
+  var small = window.matchMedia('(max-width:599.98px),(max-height:599.98px)');
+  var sideways = window.matchMedia('(max-height:599.98px) and (orientation:landscape)');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /* what lines up with the top of the screen: the title bar, or the game itself when the phone is sideways */
+  function measure(stage) {
+    var bar = sideways.matches ? null : stage.parentNode.querySelector('.game__bar');
+    stage.style.setProperty('--game-bar', (bar ? Math.ceil(bar.getBoundingClientRect().height) : 0) + 'px');
+    return bar || stage;
+  }
+  window.addEventListener('resize', function () {
+    [].forEach.call(document.querySelectorAll('.game__stage[open]'), measure);
+  });
   document.addEventListener('toggle', function (event) {
     var stage = event.target;
     if (!stage.classList || !stage.classList.contains('game__stage')) return;
     var frame = stage.querySelector('iframe');
     if (!frame) return;
     if (!frame.dataset.src) frame.dataset.src = frame.getAttribute('src');
-    if (stage.open) { frame.setAttribute('src', frame.dataset.src); frame.focus(); }
-    else frame.setAttribute('src', 'about:blank');
+    if (stage.open) {
+      frame.setAttribute('src', frame.dataset.src);
+      var top = measure(stage);
+      frame.focus({ preventScroll: small.matches });
+      if (small.matches) top.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' });
+    } else frame.setAttribute('src', 'about:blank');
   }, true);
 })();
 

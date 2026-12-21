@@ -290,6 +290,24 @@ a.kind{padding-block:var(--space-1);margin-block:calc(-1 * var(--space-1))}
   .game-sheet__tab{display:none}
 }
 
+/* A game playing in an article fits a small screen: its title bar, the game, and a strip of page below it to scroll by
+   (some games take every swipe inside them). A tall game gets shorter, and one with no height of its own fills the
+   screen upright, where 16:9 would be a letterbox. Held sideways there is no room for the title bar, so site.js
+   lines up the game itself and --game-bar is 0. No game is squeezed under 20rem. Upright, Stop sits in the title bar,
+   because over the game it hides the end of the first instruction; the version label steps aside to keep the bar short. */
+@media (max-width:599.98px),(max-height:599.98px){
+  .game__stage[open]>.game__screen{max-height:max(20rem,calc(100svh - var(--game-bar,var(--space-16)) - var(--space-6)))}
+}
+@media (max-width:599.98px) and (orientation:portrait){
+  .game__stage[open]>.game__screen:not([style*="height"]){aspect-ratio:auto;height:100svh}
+  @supports selector(:has(a)){
+    .game:has(>.game__stage[open]){position:relative}
+    .game:has(>.game__stage[open]) .game__bar{min-height:calc(var(--space-12) + var(--space-2));padding-right:calc(var(--space-16) + var(--space-5))}
+    .game:has(>.game__stage[open]) .game__name .t-tag{display:none}
+    .game>.game__stage[open]{position:static}
+  }
+}
+
 /* A toy post's cover takes the shape of its own picture (covers are 9:4), instead of sitting letterboxed in the
    design system's 16:9 stage with bands above and below. Other stages keep 16:9. */
 .toy-hero .art-stage{aspect-ratio:auto}
