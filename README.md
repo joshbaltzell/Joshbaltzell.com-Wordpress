@@ -18,9 +18,8 @@ uploads and published posts are not here.
 | `tests/` | A browser test for the home page cabinet |
 | `frame-recommender/` | A separate project: a recommendation engine for picture frames. See `SETUP-INSTRUCTIONS.md` |
 
-Left over from an earlier idea for the site, and not in use: the `joshbaltzell` theme,
-`mu-plugins/jb-post-types.php`, `INTERVIEW-IDEAS.md`, `ARTWORK-PROMPTS.md`,
-`content/DEPLOYMENT-GUIDE.md`, the interview in `content/`, and `docker-compose.yml`.
+`docker-compose.yml` is an older WordPress setup on port 8080 with an empty database. The site is
+worked on in Local, not there.
 
 ## Working on it
 
