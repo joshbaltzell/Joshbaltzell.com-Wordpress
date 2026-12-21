@@ -90,8 +90,8 @@ In a private window. The first four are for every push; the rest are for when th
 
 As of 2026-12-21, seen from outside the admin.
 
-- [ ] **Ship commit 0e75d5b** (book covers load ahead for the books on screen). It is in
-      the repo but not live.
+- [ ] **Ship the December 21 changes** (theme): covers load ahead on Books, toys fit a phone
+      screen, the 404 page can be played with, and `[guess_results]`. In the repo, not live yet.
 - [ ] **Update the live Privacy page** when that goes out: copy the "Toys and embedded things"
       section from `content/privacy.md` (Open Library wording, and Google Fonts in the games).
 - [ ] **Ship the changed `jb-toy-files.php`** (tick it explicitly). The script upload in it stays off, but

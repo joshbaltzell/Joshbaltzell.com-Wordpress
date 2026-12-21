@@ -21,7 +21,7 @@ The site is a personal workshop: toys, code posts, design posts, writing, and ph
 **The site is live, and the live database is the real one.** It holds the Most read counts (`jb_views`), readers' guesses (`jb_guesses`), comments and edits made in the live admin. **Never push Local with "Include database", and never suggest it.** Code ships as a files-only Local push of `wp-content/themes/jb-toybox`, plus a must-use plugin only when it changed. Text and settings are edited in the live admin. Don't push `uploads` either: live may hold newer files. The steps are in `LAUNCH.md`.
 
 Still to do:
-- Ship commit 0e75d5b (book covers fetched ahead), and update the live Privacy page's Open Library paragraph from `content/privacy.md` when it goes out.
+- Ship the December 21 theme changes (book covers fetched ahead, toys that fit a phone, the playable 404 page, `[guess_results]`), and update the live Privacy page's Open Library paragraph from `content/privacy.md` when it goes out.
 - Reactivate and reconnect Site Kit on production, which looks inactive.
 - Delete the old site's unused plugins and themes from production, after a backup point. The list is in `LAUNCH.md`.
 - Finish the two drafts: Customs House (1071) and the Books article (1120).

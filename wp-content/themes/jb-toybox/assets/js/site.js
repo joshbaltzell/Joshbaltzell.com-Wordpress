@@ -17,6 +17,13 @@
   window.addEventListener('resize', function () {
     [].forEach.call(document.querySelectorAll('.game__stage[open]'), measure);
   });
+  /* turning the phone re-wraps the text above, so line the game being played up again (once the page has settled) */
+  if (sideways.addEventListener) sideways.addEventListener('change', function () {
+    setTimeout(function () {
+      var f = document.activeElement, stage = f && f.closest && f.closest('.game__stage[open]');
+      if (stage && small.matches) measure(stage).scrollIntoView({ block: 'start' });
+    }, 150);
+  });
   document.addEventListener('toggle', function (event) {
     var stage = event.target;
     if (!stage.classList || !stage.classList.contains('game__stage')) return;
