@@ -3,6 +3,7 @@
 #
 #   bin/local-links.sh copy    before pushing Local to WP Engine
 #   bin/local-links.sh link    after the push, so repo edits show up in Local again
+#   bin/local-links.sh refresh when commits landed after a copy: set old copies aside, copy again
 #   bin/local-links.sh status  show what is there now
 #
 # Local's push may not follow symlinks, so the pushed site could end up with
@@ -54,6 +55,20 @@ link)
 		echo "linked $item"
 	done
 	;;
+refresh)
+	# Old copies are kept outside app/public, so nothing edited in Local is lost and a push never sees them.
+	ASIDE="$SITE/../old-copies/$(date +%Y%m%d-%H%M%S)"
+	for item in $ITEMS; do
+		dest="$SITE/wp-content/$item"
+		if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+			diff -rq "$REPO/wp-content/$item" "$dest" || true
+			mkdir -p "$ASIDE/$(dirname "$item")"
+			mv "$dest" "$ASIDE/$item"
+			echo "set aside $item"
+		fi
+	done
+	exec "$0" copy
+	;;
 status) status ;;
-*) echo "usage: $0 copy|link|status" >&2; exit 2 ;;
+*) echo "usage: $0 copy|link|refresh|status" >&2; exit 2 ;;
 esac

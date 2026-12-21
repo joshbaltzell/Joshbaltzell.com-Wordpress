@@ -53,12 +53,9 @@ so Local's Push is the route.
 While the site is in copy mode, repo edits don't show in Local. `copy` also skips anything
 that is already a copy, so a commit made after `copy` is not in what gets pushed.
 
-The fix is to go back to links and copy again: `link`, then `copy`. But `link` stops when a
-copy differs from the repo, which is the case here. It lists the files that differ:
-
-- **If the only differences are the new commits,** delete that stale copy from the Local
-  site's `wp-content` folder (not from the repo), then run `link` and `copy` again.
-- **If something was edited in Local,** bring that edit into the repo first.
+The fix is `bin/local-links.sh refresh`. It lists what differs, moves the old copies to
+`app/old-copies/` in the Local site folder (outside what gets pushed), and copies again. If a
+file on that list was edited in Local on purpose, bring the edit into the repo from there first.
 
 ### Smoke test
 

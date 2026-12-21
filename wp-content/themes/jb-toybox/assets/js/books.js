@@ -319,7 +319,13 @@
   }
   function fetchCover(bk, first) {
     var u = bk && bk.dataset.cover;
-    if (!u || fetched[u]) return;
+    if (!u) return;
+    if (fetched[u]) {
+      /* still waiting its turn: move it to the front */
+      var at = first ? queue.indexOf(u) : -1;
+      if (at > 0) queue.unshift(queue.splice(at, 1)[0]);
+      return;
+    }
     fetched[u] = 1; if (first) queue.unshift(u); else queue.push(u);
     pump();
   }

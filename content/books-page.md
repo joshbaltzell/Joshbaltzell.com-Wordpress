@@ -53,7 +53,7 @@ A few details make it read as one object:
 - **It's one box, not two pictures.** My first version flipped a flat spine edge-on until it disappeared, then showed a separate cover. It looked like a card trick. As a box, the spine and cover turn together and never vanish.
 - **The inside of the cover is the left page.** When the cover swings open, its back carries the book's details, so the left page is already there when it lands. Before that, a blank white page sat next to the closed cover, and it looked broken.
 - **The neighbour leans.** When a book comes out, the one beside the gap tips over into it. When you close the book, it turns back into a spine, slides into its gap, and the neighbour stands back up to let it in.
-- **It respects your settings.** If your device is set to reduce motion, the book simply fades in. If you've turned on sound in the footer, the cover lands with a soft thud and the book knocks back into the shelf.
+- **It respects your settings.** If your device is set to reduce motion, the book simply fades in. Unless you've turned sound off in the footer, the cover lands with a soft thud and the book knocks back into the shelf.
 
 The whole thing uses the browser's built-in animation tools: CSS 3D transforms and the Web Animations API, with no libraries.
 
