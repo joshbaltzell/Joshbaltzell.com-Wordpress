@@ -30,7 +30,7 @@ The common complaint is that gas goes up overnight and comes down whenever it fe
 
 ## How the model works
 
-Each week, stations close a share of the gap between their price and the price oil implies. The default for a fall is 30%, from an EIA rule of thumb: half of a change reaches the pump in two weeks, 80% in four. The default for a rise is 40%, worked out from the 1997 estimates. Their figures for a fall come to about 10%.
+Each week, stations close a share of the gap between their price and the price oil implies. The default for a fall is 30%, from a 2012 EIA rule of thumb: about half of a change reaches the pump in two weeks, 80% in four. It doesn't separate rises from falls. The default for a rise is 40%, worked out from the 1997 estimates. Their figures for a fall come to about 10%.
 
 ## Where it's simplified
 
