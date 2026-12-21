@@ -92,8 +92,10 @@ As of 2026-12-21, seen from outside the admin.
 
 - [ ] **Ship commit 0e75d5b** (book covers load ahead for the books on screen). It is in
       the repo but not live.
-- [ ] **Update the live Privacy page** when that goes out: copy the Open Library paragraph
-      from `content/privacy.md`.
+- [ ] **Update the live Privacy page** when that goes out: copy the "Toys and embedded things"
+      section from `content/privacy.md` (Open Library wording, and Google Fonts in the games).
+- [ ] **Ship the changed `jb-toy-files.php`** (tick it explicitly). The script upload in it stays off, but
+      the Toy files screen uses the same new code, so do one test upload afterwards.
 - [ ] **Turn analytics back on.** Site Kit's files are on production but it looks
       inactive, and the home page has no Google tag. Plugins → activate Site Kit,
       reconnect it, then check that Realtime shows a visit. Leave the theme's own Google

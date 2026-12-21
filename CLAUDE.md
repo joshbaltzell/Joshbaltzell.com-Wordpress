@@ -9,12 +9,10 @@ This repo (`Joshbaltzell.com-Wordpress`) holds the code for joshbaltzell.com, a 
 | `wp-content/themes/jb-toybox/` | The site's theme, built from the Josh Baltzell design system | Live on production. |
 | `wp-content/mu-plugins/jb-toybox-content.php` | Post meta for toys, photographs and special stack blocks, plus the "Post details" box in the editor | Live on production. |
 | `wp-content/mu-plugins/jb-comment-guard.php`, `jb-search-visibility.php`, `jb-toy-files.php` | Comment spam guard, search indexing on production only, and toy uploads with `/play/` | Live on production. |
-| `wp-content/themes/joshbaltzell/` | Custom block theme (watercolor aesthetic, `ai_interview` templates) | Not in use. Replaced by `jb-toybox`. |
-| `wp-content/mu-plugins/jb-post-types.php` | Registers the `ai_interview` post type and `interview_topic` taxonomy | Not in use. Tied to the old interview concept. |
-| `content/` | Article and page drafts in Markdown (A Patch of Sky, Customs House, the Books article, Privacy) | In use. The interview and `DEPLOYMENT-GUIDE.md` are left over from the interview concept. |
+| `content/` | Article and page drafts in Markdown (A Patch of Sky, Customs House, the Books article, Privacy) | In use. |
 | `frame-recommender/` | ML recommendation engine for custom picture frames (Adobe Commerce, scikit-learn, FastAPI) | Built. Unrelated to the website. |
 
-The Quotable Slack bot (`slack-interview-bot/`) and the JB AI Interviewer plugin were removed in November 2026. Both remain in git history.
+The Quotable Slack bot (`slack-interview-bot/`) and the JB AI Interviewer plugin were removed in November 2026, and the old `joshbaltzell` theme, the `ai_interview` post type and the interview drafts in December 2026. All remain in git history.
 
 ## Site Direction
 
@@ -30,7 +28,7 @@ Still to do:
 - Browser-Games: merge `patch-of-sky-fixes` (pushed, not merged).
 - Games repo side: the `play` subdomain, frozen versions, and a game list file.
 - Bring the workshop-ideas toys onto the site: the pricing article ("Pricing and repricing, in six toys you can play", ID 1012, `/pricing-and-repricing/`, live) embeds the four Lemonade lessons (`lemonade-1-find-your-price` v1, `lemonade-2-customers-are-human` v1, `lemonade-3-a-stand-across-the-street` v4, titled "One competitor", `lemonade-4-two-competitors` v5; they share `toys/lemonade-engine/` on `claude/workshop-ideas`, and a ZIP gets copies of `kit/` and `lemonade-engine/` with the `../` paths rewritten), then The Repricer Spiral v2 and Twelve Reviews v2, all at height 720 with light and dark posters. The original Price the Lemonade (v2) is still uploaded but no longer embedded. Each toy still needs a toy post (drafts are the `POST.md` files). `[text_toys]` goes on the About page once that branch is merged.
-- A GitHub Action in Browser-Games that runs `tools/pack.js` for games changed on `main` and uploads them to production as new versions. It needs an upload endpoint in `jb-toy-files.php` signed in with an application password (a GitHub secret). A Local push that included the database or uploads could wipe what it uploaded, which is one more reason to push neither.
+- Decide whether to turn on toy uploads from Browser-Games. The endpoint (`jb-toy-files.php`), `tools/upload.js` and the workflow (which sends every game and waits for an approval) are built, reviewed and off. The Browser-Games half is on that repo's `upload-action` branch, with the steps in `docs/toy-uploads.md`. The main risk: toys run on the site's own domain, so a stolen upload password could act as a signed-in administrator.
 
 **Interactive articles** start from the theme's "Interactive article" block pattern (`patterns/interactive-article.php`): why it exists, the `[game]` embed, Try this first, What it shows, How the model works, Where it's simplified, Sources. Drafts live in `content/`. The first is Customs House (`content/customs-house.md`, post 1071, a draft, not live), the tariff game from Browser-Games uploaded as toy `customs-house` v1; its embed poster is a separate 16:9 image so it doesn't repeat the featured image.
 
@@ -102,7 +100,7 @@ Local setup details:
 
 ## Toys
 
-Small toys can live in WordPress: **Posts → Toy files** (`mu-plugins/jb-toy-files.php`, administrators only) takes a ZIP of a toy's folder or a pasted one-page toy and serves it from `/wp-content/uploads/toys/<name>/v<n>/`. Every upload is a new version and old ones never change. `[game name="…" toy="<name>" version="1"]` embeds one; a ZIP must carry everything it needs (the workshop toys get a copy of `toys/kit/` with `../kit/` rewritten to `kit/`). Only web file types are unpacked. `/play/<name>/` always redirects (302, never cached) to a toy's newest version; with the upload form's Play box ticked, the post with the same slug gets that address as its Play link.
+Small toys can live in WordPress: **Posts → Toy files** (`mu-plugins/jb-toy-files.php`, administrators only) takes a ZIP of a toy's folder or a pasted one-page toy and serves it from `/wp-content/uploads/toys/<name>/v<n>/`. Every upload is a new version and old ones never change. `[game name="…" toy="<name>" version="1"]` embeds one; a ZIP must carry everything it needs (the workshop toys get a copy of `toys/kit/` with `../kit/` rewritten to `kit/`). Only web file types are unpacked. With `JB_TOY_UPLOADS` set to true in `wp-config.php`, a script can add versions of existing toys through `POST /wp-json/jb/v1/toys/<name>`, using an application password of a Toy uploader; without it nothing is registered. Tests: `tests/toy-uploads.sh` (a throwaway WordPress). `/play/<name>/` always redirects (302, never cached) to a toy's newest version; with the upload form's Play box ticked, the post with the same slug gets that address as its Play link.
 
 The 20 Browser-Games games are uploaded this way (v1 each, made by `node tools/pack.js` in that repo, which writes `dist/<game>.zip`), and every game post's Play link is `/play/<game>/`. To update a game: `node tools/pack.js <game>` and upload the zip under the same name. The games are still live on GitHub Pages too (`joshbaltzell.github.io/Browser-Games/games/<game>/`), which is where Play pointed before.
 
