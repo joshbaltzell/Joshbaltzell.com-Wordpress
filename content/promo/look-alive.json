@@ -1,0 +1,125 @@
+{
+ "note": "Dish 1, Don't Dissolve. The story is skipped before the recording. The first run fails in acid, the proton pump is fitted, and the changed cell is run again until Result is pressed. Scroll steps bring each button on screen before it is tapped.",
+ "before": [
+  {
+   "wait": 1
+  },
+  {
+   "click": "#introSkip",
+   "quiet": true
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "click": "text=Start",
+   "quiet": true
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "scroll": 2000,
+   "seconds": 0.3
+  },
+  {
+   "click": "#worldGo",
+   "quiet": true
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "scroll": 2000,
+   "seconds": 0.3
+  },
+  {
+   "click": "#briefGo",
+   "quiet": true
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "scroll": -2000,
+   "seconds": 0.3
+  },
+  {
+   "scroll": 100,
+   "seconds": 0.3
+  },
+  {
+   "wait": 0.2
+  }
+ ],
+ "steps": [
+  {
+   "wait": 3.4
+  },
+  {
+   "scroll": 180,
+   "seconds": 0.4
+  },
+  {
+   "click": "#verdictBtn"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "scroll": 500,
+   "seconds": 0.6
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "click": "[data-id=pump]"
+  },
+  {
+   "scroll": -900,
+   "seconds": 0.6
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "click": "#runBtn"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "scroll": 100,
+   "seconds": 0.4
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "scroll": 330,
+   "seconds": 0.5
+  },
+  {
+   "click": "#resultBtn"
+  },
+  {
+   "scroll": -900,
+   "seconds": 0.4
+  },
+  {
+   "wait": 4
+  }
+ ],
+ "captions": [
+  {
+   "text": "Life from another planet arrives so unlike ours that it can’t tell who on Earth to talk to.",
+   "seconds": 5.5
+  },
+  {
+   "text": "Change your microbe’s parts and learn about each place without tipping it out of balance.",
+   "seconds": 9.8
+  }
+ ],
+ "still": 9
+}

@@ -1,0 +1,22 @@
+{
+ "note": "The Repricer Spiral, which fills its chart by itself: the Sawtooth preset for a whole week, then Race to the floor. Scrolls put the preset buttons on screen to tap and go back to the chart.",
+ "toy": "repricer-spiral",
+ "width": 480,
+ "before": [
+  { "wait": 1 },
+  { "click": "text=Sawtooth", "quiet": true },
+  { "scroll": 640, "seconds": 0.1 }
+ ],
+ "steps": [
+  { "wait": 7.6 },
+  { "scroll": -2000, "seconds": 0.4 },
+  { "click": "text=Race to the floor" },
+  { "scroll": 640, "seconds": 0.4 },
+  { "wait": 7 }
+ ],
+ "captions": [
+  { "text": "Many online sellers let software set their prices, and that software watches other sellers’ software.", "seconds": 7 },
+  { "text": "Each rule can be sensible on its own and still drive a price to the floor.", "seconds": 7 }
+ ],
+ "still": 7
+}
