@@ -11,6 +11,7 @@
 <body>
 <main id="toy"></main>
 <script src="../news-kit/news-kit.js"></script>
+<script src="../news-kit/scene.js"></script>
 <script src="market.js"></script>
 <script>
 var BLUEPRINT = { label: 'Fintech Blueprint, Nov 2026', url: 'https://linas.substack.com/p/ai-agents-black-friday-2026-agentic-commerce' };
@@ -27,9 +28,9 @@ NewsKit.toy({
         'This follows one item, worth $100 to shoppers, sold by several stores, as more people hand the comparing to an agent.',
 
   inputs: [
-    { id: 'agents', label: 'Shoppers who use an AI agent', min: 0, max: 100, step: 1, value: 1, unit: '%',
+    { id: 'agents', label: 'Shoppers who use an AI agent', min: 0, max: 100, step: 1, value: 1, unit: '%', key: true,
       help: 'Today it’s about 1% of orders. Drag it to imagine mainstream.', source: BLUEPRINT },
-    { id: 'mode', label: 'How stores respond', value: 'one', options: [
+    { id: 'mode', label: 'How stores respond', value: 'one', key: true, options: [
       { value: 'one', label: 'One price for everyone' },
       { value: 'split', label: 'A separate price for agents' }],
       help: 'Can a store tell an agent from a person and quote it a different price?', choice: true },
@@ -70,12 +71,48 @@ NewsKit.toy({
       labels.push(b % 3 === 0 || b === 9 ? '$' + Math.round(a) : null);
     }
 
+    // The scene: shoppers walk to a random store, comparing agents fly to whichever store is cheapest this week.
+    var shown = Math.min(v.stores, 5), weeks = 3, ids = kit.range(shown, function (i) { return 's' + i; });
+    var pick = kit.rng(1000 + v.stores * 7 + Math.round(v.agents) * 131 + Math.round(v.match + v.first * 3 + v.cut * 17 + v.cost * 5));
+    function draw() {                            // one posted price from the equilibrium mix
+      var u = pick(), a = o.eq.lo, z = M.R;
+      if (o.eq.cdf(a) >= u) return a;
+      for (var k = 0; k < 30; k++) { var mid = (a + z) / 2; if (o.eq.cdf(mid) >= u) z = mid; else a = mid; }
+      return z;
+    }
+    var stores = ids.map(function (id, i) {
+      return { id: id, kind: 'store', x: .34 + .66 * (shown > 1 ? i / (shown - 1) : .5), y: .66 - (i % 2) * .2,
+        nx: .4 + .6 * (i < 3 ? i / 2 : (i - 3 + .5) / 2), ny: i < 3 ? .4 : .88,
+        label: i === shown - 1 && v.stores > shown ? 'Store ' + (i + 1) + ' of ' + v.stores : 'Store ' + (i + 1),
+        badge: i === shown - 1 && v.stores > shown ? '+' + (v.stores - shown) : null,
+        note: v.mode === 'split' ? 'Shows $100 to people and a separate price to agents.' : 'Picks a price at random each week: a sale or full price. The more shoppers compare, the deeper and more often it discounts.',
+        tag: kit.range(weeks, function () {
+          if (v.mode === 'split') return { text: '$100 / $' + Math.round(o.floor), value: o.floor };
+          var price = draw();
+          return { text: '$' + Math.round(price), value: price, sale: price < M.R - .5 };
+        }) };
+    });
+    var crowd = 14, compare = v.agents / 100 * o.q, settle = v.agents / 100 * (1 - o.q);
+    var scene = {
+      caption: 'Tap a store, the shoppers or the agents to see what they do.',
+      places: [
+        { id: 'people', kind: 'home', x: 0, y: .18, ny: 0, label: 'People on their own', note: 'Visit one store and buy if the price is $100 or less.' },
+        { id: 'agents', kind: 'server', x: 0, y: .84, ny: .88, label: 'AI agents', note: 'Check every store and buy from the cheapest, when the item can be matched and the agent doesn’t settle for the first offer.' }
+      ].concat(stores),
+      flows: [
+        { from: 'people', to: ids, who: 'person', n: crowd * (1 - v.agents / 100), travel: 3 },
+        { from: 'agents', to: { cheapest: ids }, who: 'bot', n: crowd * compare, travel: 2 },
+        { from: 'agents', to: ids, who: 'bot', n: crowd * settle, travel: 2, color: 'var(--olive)' },
+        { from: ids, to: 'agents', who: 'coin', n: v.agents >= 5 ? v.cut / 2 : 0, travel: 3, arc: -.2 }
+      ]
+    };
+
     var lines = [];
     if (v.agents < 5) lines.push('So few shoppers compare that stores barely bother to discount.');
-    else if (v.mode === 'split') lines.push('Stores give the agents the deal and charge everyone else full price. Their profit is the same as with one price.');
+    else if (v.mode === 'split') lines.push('Stores give the agents the deal and charge everyone else full price. In this model their profit stays the same, because it is set by what they earn from shoppers who don’t compare.');
     else lines.push('Stores can’t tell who is comparing, so the agents lower prices for people without one too.');
     if (o.q < 0.6 && v.agents >= 5) lines.push('Agents only really compare ' + Math.round(o.q * 100) + '% of the time here, so most of the saving disappears.');
-    if (v.cut > 0 && v.agents >= 5) lines.push('The agent’s cut comes out of shoppers’ pockets, not the stores’.');
+    if (v.cut > 0 && v.agents >= 5) lines.push('In this model the whole cut lands on shoppers, because store profit is pinned by the shoppers who don’t compare.');
 
     return {
       readout: 'With ' + v.agents + '% of shoppers using an agent, agent users pay ' + money(o.agentPays) +
@@ -86,6 +123,7 @@ NewsKit.toy({
         { label: 'Store’s profit per sale', value: o.margin, unit: '$', digits: 2 },
         { label: 'Agent’s cut per sale', value: o.cut, unit: '$', digits: 2 }
       ],
+      scene: scene,
       charts: [
         { type: 'line', title: 'What each shopper pays as agents catch on', note: 'average price of a $100 item',
           x: { label: 'shoppers using an agent', values: shares.map(function (x) { return x + '%'; }), mark: v.agents / 5, markLabel: 'You are here' },
@@ -117,6 +155,7 @@ NewsKit.toy({
     { label: 'Stores', value: 'Pick prices for the most profit, knowing the mix', source: VARIAN }
   ],
   limits: [
+    'A store’s profit here is pinned to one thing: what it earns charging full price to shoppers who don’t compare. That is why profit doesn’t move when stores spot agents or pay a cut. Real stores can absorb part of a fee, and can lose loyal customers by charging them more.',
     'One item that’s the same everywhere. Brand, delivery speed and reviews don’t matter here; they matter a lot in life.',
     'Fees added at checkout aren’t modeled. If agents compare sticker prices but not totals, stores can move margin into fees.',
     'Stores here never coordinate. Repricing bots that learn to keep prices high together would undo much of this.',

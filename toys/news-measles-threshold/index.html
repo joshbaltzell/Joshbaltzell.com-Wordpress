@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How can 92% vaccinated not be enough?</title>
+<meta name="description" content="Set vaccination coverage in a town and in a small under-vaccinated pocket next to it, and see when one case of measles fizzles out and when it becomes an outbreak.">
+<link rel="stylesheet" href="../kit/toy.css">
+<link rel="stylesheet" href="../news-kit/news-kit.css">
+</head>
+<body>
+<main id="toy"></main>
+<script src="../news-kit/news-kit.js"></script>
+<script src="../news-kit/scene.js"></script>
+<script>
+/* Built on the news kit. Everything specific to this story is in this one definition. */
+var CONTAGION = { label: 'Contagion Live, Nov 2026', url: 'https://www.contagionlive.com/view/measles-update-november-27-2026' };
+var MHE = { label: 'Managed Healthcare Executive, Nov 2026', url: 'https://www.managedhealthcareexecutive.com/view/measles-cases-top-5-800-as-u-s-loses-elimination-status-and-mmr-coverage-slips' };
+
+var TOWN = 50000, POCKET = 2000;          // people in each group
+var LATENT = 10, INFECTIOUS = 8;          // days: infected to infectious, then infectious
+
+/* Two linked groups, SEIR in small time steps, seeded with one case in the pocket. Returns weekly new cases. */
+function outbreak(v, pocketCov) {
+  var eff = v.eff / 100, beta = v.r0 / INFECTIOUS, sig = 1 / LATENT, gam = 1 / INFECTIOUS;
+  var N = [POCKET, TOWN];
+  var cov = [pocketCov / 100, v.town / 100];
+  var mP = v.mix / 100, mT = mP * POCKET / TOWN;   // cross contacts balance: the pocket's are a bigger share of its own
+  var S = [N[0] * (1 - cov[0] * eff) - 1, N[1] * (1 - cov[1] * eff)], E = [1, 0], I = [0, 0], cum = [1, 0];
+  var dt = 0.2, days = 364, weeks = [[0], [0]], w = 0;
+  for (var k = 1; k * dt <= days; k++) {
+    var pI = I[0] / N[0], tI = I[1] / N[1];
+    var lam = [beta * ((1 - mP) * pI + mP * tI), beta * ((1 - mT) * tI + mT * pI)];
+    for (var g = 0; g < 2; g++) {
+      var inf = Math.min(S[g], lam[g] * S[g] * dt), on = sig * E[g] * dt, off = gam * I[g] * dt;
+      S[g] -= inf; E[g] += inf - on; I[g] += on - off; cum[g] += inf;
+    }
+    if (Math.abs(k * dt / 7 - Math.round(k * dt / 7)) < dt / 14) { weeks[0].push(cum[0]); weeks[1].push(cum[1]); }
+  }
+  return { pocket: cum[0], town: cum[1], weeks: weeks };
+}
+
+NewsKit.toy({
+  el: '#toy',
+  asOf: '4 Dec 2026',
+  question: 'How can 92% vaccinated not be enough?',
+  hook: 'In November 2026 the US lost its measles elimination status, and the CDC counted 6,039 cases and 9 deaths this year as of November 24. ' +
+        'Kindergarten coverage with two MMR doses is 92.4%, down from 95.2% in 2019–20. ' +
+        'This follows one case of measles arriving in a small, less-vaccinated community next to a big town.',
+
+  inputs: [
+    { id: 'pocket', label: 'Vaccinated in the small community', min: 51, max: 99, step: 1, value: 80, unit: '%', key: true,
+      help: '2,000 people who mostly mix with each other: a school, a congregation, a neighbourhood. Idaho’s kindergartners are at 75.2%.', source: MHE },
+    { id: 'town', label: 'Vaccinated in the town around it', min: 85, max: 99, step: 0.5, value: 95, unit: '%', key: true,
+      help: '50,000 people. 95% is the usual public-health target; kindergartners nationally are at 92.4%.', source: MHE },
+    { id: 'r0', label: 'How contagious measles is (R0)', min: 12, max: 18, step: 1, value: 15, unit: '',
+      help: 'People one case infects when nobody is immune. Usually put at 12 to 18; the textbook range, not measured here.', assumed: true },
+    { id: 'eff', label: 'Protection from two MMR doses', min: 90, max: 99, step: 1, value: 97, unit: '%',
+      help: 'The CDC puts two doses at 97% effective, one dose at 93%.', source: CONTAGION },
+    { id: 'mix', label: 'Small community’s contacts in the town', min: 0, max: 40, step: 1, value: 10, unit: '%',
+      help: 'Share of its people’s close contacts that are with townspeople: shops, work, sports.', assumed: true }
+  ],
+
+  presets: [
+    { label: 'National kindergarten rate', values: { pocket: 92, town: 92.5 },
+      note: 'Both groups at about the national kindergarten rate of 92.4%. At any R0 from 12 to 18 that is below what keeps R under 1, so the town has an outbreak of its own.' },
+    { label: 'A low-coverage state', values: { pocket: 75, town: 92.5 },
+      note: 'A pocket at Idaho’s kindergarten rate (75.2%) inside a town at the national rate.' },
+    { label: 'A close-knit community', values: { pocket: 60, mix: 3 },
+      note: 'A tight-knit, under-vaccinated community that rarely mixes with the town: a huge outbreak inside, little spill-over.' },
+    { label: 'Everyone at West Virginia’s rate', values: { pocket: 99, town: 99 },
+      note: 'West Virginia has the highest kindergarten coverage, 98.9%. One case goes almost nowhere.' }
+  ],
+
+  model: function (v, kit) {
+    var eff = v.eff / 100;
+    var need = Math.min(100, 100 * (1 - 1 / v.r0) / eff);       // coverage that keeps R below 1, at this R0
+    var Rp = v.r0 * (1 - v.pocket / 100 * eff), Rt = v.r0 * (1 - v.town / 100 * eff);
+    var o = outbreak(v, v.pocket);
+    var pocket = Math.round(o.pocket), town = Math.round(o.town), share = o.pocket / POCKET;
+
+    // The cliff: total cases as the small community's coverage changes, everything else held.
+    var covs = kit.range(25, function (i) { return 51 + 2 * i; });
+    var sweep = covs.map(function (c) { return outbreak(v, c); });
+    var weeks = kit.range(o.weeks[0].length);
+    function weekly(c) { return c.map(function (x, k) { return k ? Math.max(0, x - c[k - 1]) : 0; }); }
+
+    // The scene: homes in each group, people crossing between them, and the infection (red dots) where it spreads.
+    var hot = function (n, cap) { return Math.min(cap, Math.log10(1 + n) * 2.2); };
+    var pocketTag = v.pocket + '% vaccinated', townTag = v.town + '% vaccinated';
+    var scene = {
+      caption: 'People cross between the small community (left) and the town. Red dots are the infection spreading; tap a group to see its numbers.',
+      places: [
+        { id: 'p1', kind: 'home', x: .1, y: .3, nx: .2, ny: .05, label: 'Small community', tag: pocketTag, note: 'R here is ' + Rp.toFixed(2) + '. In this model about ' + pocket.toLocaleString() + ' of its 2,000 people catch measles.' },
+        { id: 'p2', kind: 'home', x: 0, y: .85, nx: .55, ny: .05, size: .8, note: 'Part of the small community.' },
+        { id: 't1', kind: 'home', x: .6, y: .2, nx: .3, ny: .9, label: 'Town', tag: townTag, note: 'R here is ' + Rt.toFixed(2) + '. In this model about ' + town.toLocaleString() + ' of its 50,000 people catch measles.' },
+        { id: 't2', kind: 'home', x: .45, y: .85, nx: 0, ny: .9, size: .9, note: 'Part of the town.' },
+        { id: 't3', kind: 'home', x: .86, y: .25, nx: .68, ny: .9, size: .9, note: 'Part of the town.' },
+        { id: 't4', kind: 'home', x: 1, y: .8, nx: 1, ny: .9, size: .9, note: 'Part of the town.' }
+      ],
+      flows: [
+        { from: ['p1', 'p2'], to: ['p1', 'p2'], who: 'person', n: 3, travel: 3, arc: .3 },
+        { from: ['p1', 'p2'], to: ['t1', 't2', 't3', 't4'], who: 'person', n: 1 + v.mix / 4, travel: 3, arc: .1 },
+        { from: ['t1', 't2', 't3', 't4'], to: ['p1', 'p2'], who: 'person', n: 1 + v.mix / 4, travel: 3, arc: -.1 },
+        { from: ['t1', 't2', 't3', 't4'], to: ['t1', 't2', 't3', 't4'], who: 'person', n: 5, travel: 3, arc: .3 },
+        { from: ['p1', 'p2'], to: ['p1', 'p2'], who: 'dot', n: hot(pocket, 8), travel: 2, arc: .5, color: 'var(--ember)' },
+        { from: ['p1', 'p2'], to: ['t1', 't2', 't3', 't4'], who: 'dot', n: town >= 5 ? hot(town, 3) / 2 : 0, travel: 2, arc: .15, color: 'var(--ember)' },
+        { from: ['t1', 't2', 't3', 't4'], to: ['t1', 't2', 't3', 't4'], who: 'dot', n: town >= 5 ? hot(town, 10) : 0, travel: 2, arc: .5, color: 'var(--ember)' }
+      ]
+    };
+
+    var lines = [];
+    if (Rp < 1 && Rt < 1) lines.push('Both groups are above the ' + Math.round(need) + '% needed at this R0, so the case fizzles out.');
+    else if (Rt < 1) lines.push('The town is above the ' + Math.round(need) + '% needed at this R0; the small community, at ' + v.pocket + '%, is not, so the outbreak burns through it and spills over only a little.');
+    else lines.push('At this R0 a group needs ' + Math.round(need) + '% vaccinated to keep R below 1, and the town, at ' + v.town + '%, is short of that, so the outbreak keeps going there too.');
+
+    return {
+      scene: scene,
+      readout: 'In this model, one case in the small community leads to about ' + pocket.toLocaleString() + ' cases there and ' +
+        town.toLocaleString() + ' in the town over a year. ' + lines.join(' '),
+      numbers: [
+        { label: 'Cases in the small community', value: pocket, unit: '', digits: 0, note: Math.round(share * 100) + '% of its 2,000 people' },
+        { label: 'Cases in the town', value: town, unit: '', digits: 0, note: town >= 1 ? (town / TOWN * 100 < 0.1 ? 'under 0.1%' : (town / TOWN * 100).toFixed(1) + '%') + ' of its 50,000 people' : null },
+        { label: 'Vaccinated needed to keep R below 1', value: need, unit: '%', digits: 1, note: 'at R0 ' + v.r0 + ' and ' + v.eff + '% protection' },
+        { label: 'R in the small community', value: Rp, unit: '', digits: 2 },
+        { label: 'R in the town', value: Rt, unit: '', digits: 2 }
+      ],
+      charts: [
+        { type: 'line', title: 'One case, and the outbreak it starts, by the small community’s coverage', note: 'cases over a year',
+          x: { label: 'vaccinated in the small community', values: covs.map(function (c) { return c + '%'; }), mark: (v.pocket - 51) / 2, markLabel: 'You are here' },
+          y: { unit: '' },
+          series: [
+            { name: 'In the small community', values: sweep.map(function (s) { return s.pocket; }) },
+            { name: 'In the town', values: sweep.map(function (s) { return s.town; }), color: 'var(--note)' }
+          ] },
+        { type: 'line', title: 'New cases each week', note: 'cases',
+          x: { label: 'weeks after the first case', values: weeks }, y: { unit: '' },
+          series: [
+            { name: 'In the small community', values: weekly(o.weeks[0]) },
+            { name: 'In the town', values: weekly(o.weeks[1]), color: 'var(--note)' }
+          ] }
+      ]
+    };
+  },
+
+  assumptions: [
+    { label: 'People', value: '2,000 in the small community, 50,000 in the town' },
+    { label: 'Course of an infection', value: 'About 10 days before infectious, then 8 days infectious' },
+    { label: 'Needed coverage', value: '(1 − 1/R0) ÷ protection per dose pair' },
+    { label: 'Start', value: 'One case in the small community' }
+  ],
+  limits: [
+    'Everyone in a group is equally likely to meet everyone else in it. Real contact is lumpier: schools and households matter more.',
+    'Kindergarten coverage isn’t the immunity of a whole town. Many adults are immune from vaccines or past infection, so real towns can do better than their kindergarten rate.',
+    'No waning immunity, no quarantine, no outbreak vaccination. Public-health responses usually cut outbreaks short.',
+    'A smooth model: it gives fractions of a case where real chance would make one case either fizzle or take off.'
+  ],
+  sources: [
+    { label: 'Measles Update: November 27, 2026 (Contagion Live)', url: CONTAGION.url, note: 'cases, deaths, CDC vaccine effectiveness' },
+    { label: 'Measles cases top 5,800 as U.S. loses elimination status and MMR coverage slips (Managed Healthcare Executive)', url: MHE.url, note: 'kindergarten coverage by state' },
+    { label: 'US loses measles elimination status (Contemporary Pediatrics)', url: 'https://www.contemporarypediatrics.com/view/us-loses-measles-elimination-status-cdc-outlines-re-elimination-plan', note: 'PAHO decision' }
+  ],
+  credit: 'A toy model by Josh Baltzell. It shows the mechanism, not a forecast.'
+});
+</script>
+</body>
+</html>

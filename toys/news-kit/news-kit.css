@@ -4,8 +4,31 @@
 .nk .toy-head p:not(.tag) { color: var(--ink); }
 .nk-main { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); align-items: start; }
 @media (max-width: 760px) { .nk-main { grid-template-columns: minmax(0, 1fr); } }
-.nk-controls { position: sticky; top: var(--space-4); }
-@media (max-width: 760px) { .nk-controls { position: static; } }
+.nk-controls { position: sticky; top: var(--space-4); display: grid; gap: var(--space-4); }
+/* On a phone: the key input and scenarios, then the result, then the rest of the assumptions. */
+@media (max-width: 760px) {
+  .nk-controls { display: contents; }
+  .nk-try { order: 1; }
+  .nk-out { order: 2; }
+  .nk-more-panel { order: 3; }
+  .nk-presets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); padding-bottom: 2px; }
+  .nk-presets::-webkit-scrollbar { display: none; }
+  .nk-presets .chip { flex: none; }
+  .nk-out .row .btn { flex: 1 1 auto; }
+}
+.nk-try { display: grid; gap: var(--space-4); }
+.nk-more summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); list-style: none; min-height: 44px; align-content: center; }
+.nk-more summary::-webkit-details-marker { display: none; }
+.nk-more__title { font-weight: 700; }
+.nk-more__title::before { content: "+"; display: inline-block; width: 1.1em; color: var(--ember); font-family: var(--font-mono); }
+.nk-more[open] .nk-more__title::before { content: "−"; }
+.nk-more[open] > .nk-inputs { margin-top: var(--space-3); }
+
+.nk-peek { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: none; gap: var(--space-4); justify-content: space-around;
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); background: var(--raised); border-top: 2px solid var(--ember); box-shadow: 0 -4px 16px rgb(0 0 0 / .12); }
+.nk-peek > div { display: grid; min-width: 0; }
+.nk-peek b { font-size: 1.15rem; }
+@media (max-width: 760px) { .nk-peek.is-on { display: flex; } }
 
 .nk-inputs { display: grid; gap: var(--space-4); }
 .nk-input { display: grid; gap: var(--space-1); }
@@ -68,3 +91,14 @@
 .nk-table thead th { font: 600 .72rem/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .nk-changed { color: var(--ember); font-family: var(--font-text); }
 .t-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Scene: the animated picture above the readout (scene.js). */
+.nk-scene { margin: 0 0 var(--space-2); display: grid; gap: var(--space-1); }
+.nk-scene__canvas { display: block; width: 100%; height: 220px; border-radius: var(--radius-md); background: var(--ground); border: 1px solid var(--line); cursor: pointer; touch-action: manipulation; }
+.nk-scene__caption { margin: 0; min-height: 1.4em; }
+.nk-out .row .btn:disabled { opacity: .6; cursor: progress; }
+
+/* The pressed preset's note, and a number's change line ("+$3.60, up 3.6%"). */
+.nk-preset-note { margin: 0; padding: var(--space-2, 8px) var(--space-3, 12px); border-left: 3px solid var(--ember); background: color-mix(in srgb, var(--ember) 8%, transparent); }
+.nk-number-note { color: var(--ember); font-weight: 600; }
+.nk-peek small { font-size: .8em; color: var(--ember); font-weight: 600; }

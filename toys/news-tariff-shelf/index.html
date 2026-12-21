@@ -11,6 +11,7 @@
 <body>
 <main id="toy"></main>
 <script src="../news-kit/news-kit.js"></script>
+<script src="../news-kit/scene.js"></script>
 <script>
 /* Built on the news kit. Everything specific to this story is in this one definition. */
 var NYFED = { label: 'NY Fed, Oct 2026', url: 'https://libertystreeteconomics.newyorkfed.org/2026/10/how-fast-do-tariffs-pass-through-into-consumer-prices/' };
@@ -24,73 +25,142 @@ NewsKit.toy({
         'This follows one $100 item through the chain.',
 
   inputs: [
-    { id: 'tariff', label: 'Tariff rate', min: 0, max: 60, step: 1, value: 10, unit: '%',
-      help: 'On the imported value, not the shelf price.', choice: true },
+    { id: 'tariff', label: 'Tariff rate', min: 0, max: 100, step: 1, value: 10, unit: '%',
+      help: 'Charged on the imported value of the goods, not on the shelf price.', choice: true },
     { id: 'absorb', label: 'Foreign exporters absorb', min: 0, max: 50, step: 1, value: 10, unit: '%',
       help: 'They cut their own price to keep the sale.', source: NYFED },
-    { id: 'dist', label: 'US costs in the shelf price', min: 20, max: 70, step: 1, value: 50, unit: '%',
-      help: 'Freight, warehousing, wholesale and the store. None of it is tariffed.', source: NYFED },
+    { id: 'dist', label: 'Part of the price that isn’t tariffed', min: 20, max: 70, step: 1, value: 50, unit: '%',
+      help: 'US freight, warehousing, wholesale and the store’s margin. The tariff never touches this part, so it waters the tariff down.', source: NYFED },
     { id: 'imported', label: 'Imported share of the goods', min: 0, max: 100, step: 5, value: 40, unit: '%',
       help: 'Of what is left once the US costs are taken out.', assumed: true },
+    { id: 'gap', label: 'Extra cost to make it in the US', min: 5, max: 100, step: 5, value: 40, unit: '%',
+      help: 'How much more a US maker charges for the imported part, once it can make enough. When the tariff costs more than this, buyers switch to US-made. 100% means it isn’t made here at all.', assumed: true },
     { id: 'eat', label: 'Retailers absorb', min: 0, max: 100, step: 5, value: 0, unit: '%',
-      help: 'Of the tariff they pay, how much they keep off the price tag.', assumed: true },
+      help: 'Of the cost increase they pay, how much they keep off the price tag.', assumed: true },
     { id: 'rivals', label: 'Domestic makers follow', min: 0, max: 100, step: 5, value: 50, unit: '%',
       help: 'US-made rivals raise prices too, as a share of the direct rise.', source: NYFED }
   ],
 
+  /* Product types first. Their numbers are rough, for illustration, not measured. */
   presets: [
-    { label: 'Mostly imported (shoes, toys)', values: { imported: 85, dist: 55 } },
-    { label: 'Retailers hold prices', values: { eat: 50 } },
-    { label: 'Exporters cut deep', values: { absorb: 30 } }
+    { label: 'Sneakers and toys', values: { imported: 90, dist: 55, gap: 100, rivals: 20 },
+      note: 'Sneakers and toys: almost all made abroad, and there are few US factories to switch to, so shoppers pay nearly the whole tariff on the imported part. (Rough numbers, for illustration.)' },
+    { label: 'Phones and laptops', values: { imported: 95, dist: 35, gap: 100, rivals: 0 },
+      note: 'Phones and laptops: nearly all assembled abroad, with a thin US markup, so more of the price is tariffed. Nothing to switch to soon. (Rough numbers, for illustration.)' },
+    { label: 'Furniture', values: { imported: 55, dist: 50, gap: 30 },
+      note: 'Furniture: about half imported, and US workshops can take orders back at about 30% more. Push the tariff past that and watch the price peak, then ease. (Rough numbers, for illustration.)' },
+    { label: 'Steel', values: { imported: 25, dist: 25, gap: 15, rivals: 90 },
+      note: 'Steel: mostly US-made already. US mills raise prices almost in step with the tariff, and can add output once imports cost more. (Rough numbers, for illustration.)' },
+    { label: 'What if exporters cut deep', values: { absorb: 30 },
+      note: 'Foreign exporters cut their prices by 30% of the tariff to keep the sale, so less of it reaches the shelf.' },
+    { label: 'What if retailers hold prices', values: { eat: 50 },
+      note: 'Stores keep half of the cost increase off the price tag, out of their own margin.' }
   ],
 
   model: function (v, kit) {
-    var price = 100;
+    var price = 100, t = v.tariff / 100, a = v.absorb / 100, e = v.eat / 100, g = v.gap / 100;
     var goods = price * (1 - v.dist / 100);
     var importValue = goods * v.imported / 100;
-    var bill = importValue * v.tariff / 100;              // tariff owed on this item
-    var exporters = bill * v.absorb / 100;                 // paid by a lower foreign price
-    var importers = bill - exporters;                      // paid by the US importer
-    var retailers = importers * v.eat / 100;               // kept off the price tag
-    var direct = importers - retailers;                    // passed to the shopper
-    var indirect = direct * v.rivals / 100;                // domestic rivals' price rise
+    var r = t * (1 - a);                                   // landed cost rise, per $ of imported goods
 
+    // Once the tariffed import costs more than making it here, US makers ramp up and take the orders (mostly months 5 to 14).
+    var canSwitch = v.gap < 100;
+    var S = canSwitch ? kit.clamp((r - g) / 0.05, 0, 1) : 0;    // how much of the imported part switches, in the end
     var months = kit.range(25);
-    var d = months.map(function (t) { return direct * kit.settle(t, 2); });
-    var i = months.map(function (t) { return indirect * kit.phase(t, 9, 1.5); });
+    var sw = months.map(function (m) { return S * kit.phase(m, 9, 2); });
+    var cap = canSwitch ? Math.min(r, g) : r;              // US rivals can't charge more than the cost of making it here
+
+    var d = months.map(function (m, k) { return importValue * (1 - e) * ((1 - sw[k]) * r * kit.settle(m, 2) + sw[k] * g); });
+    var i = months.map(function (m) { return v.rivals / 100 * importValue * (1 - e) * cap * kit.phase(m, 9, 1.5); });
     var total = d.map(function (x, k) { return x + i[k]; });
-    var year = total[12];
-    var ofRate = v.tariff ? year / v.tariff : 0;
+    var year = total[12], peak = Math.max.apply(null, total), peakAt = total.indexOf(peak);
+    var y = sw[12];                                        // share switched a year on
+
+    var bill = importValue * t * (1 - y);                  // tariff still collected, a year on
+    var exporters = bill * a;
+    var retailers = bill * (1 - a) * e;
+    var tariffToShoppers = bill * (1 - a) * (1 - e);
+    var switched = importValue * (1 - e) * y * g;         // extra paid for US-made instead of imports
+    var indirect = i[12];
+    var full = importValue * t;                            // the bill before anyone switches
+
+    // The scene: containers pass customs, the tariff goes to the Treasury, US makers restock the same shelf.
+    var shelf = [2, 6, 12].map(function (m) { return { text: 'Mo. ' + m + ': $' + (100 + total[m]).toFixed(2), value: total[m], sale: total[m] > 0.05 }; });
+    var flowIn = (1 + v.imported / 20) * (1 - y * .85);
+    var scene = {
+      caption: 'Each imported box leaves customs with the tariff stacked on top, to scale. US-made boxes get a smaller rise of their own' +
+        (y > .05 ? ', and take over as US makers ramp up.' : '.') + ' The shelf tag runs through months 2, 6 and 12.',
+      places: [
+        { id: 'ship', kind: 'ship', x: 0, y: .72, nx: 0, ny: .05, label: 'Imported goods', note: kit.fmt(importValue, '$', 2) + ' of each $100 item was made abroad.' },
+        { id: 'gate', kind: 'gate', x: .3, y: .72, nx: .05, ny: .95, label: 'Customs', tag: v.tariff + '% tariff', note: 'The importer pays ' + kit.fmt(full, '$', 2) + ' an item here, before anyone switches. Exporters cut their price by ' + kit.fmt(full * a, '$', 2) + ' of it.' },
+        { id: 'treasury', kind: 'bank', x: .44, y: .02, nx: .5, ny: .05, size: .85, labelAbove: true, label: 'US Treasury', note: 'Collects the whole tariff, whoever ends up paying it: ' + kit.fmt(bill, '$', 2) + ' an item a year on.' },
+        { id: 'makers', kind: 'factory', x: .88, y: .02, nx: 1, ny: .05, size: .85 + y * .3, labelAbove: true, label: 'US makers', note: y > .05 ? 'Ramp up and take ' + Math.round(y * 100) + '% of the imported orders within a year, at ' + v.gap + '% more than the old import price.' : 'Never pay the tariff but raise their prices too: ' + kit.fmt(indirect, '$', 2) + ' an item after a year.' },
+        { id: 'shelf', kind: 'shelf', x: .66, y: .72, nx: .55, ny: .95, label: 'Store shelf', tag: shelf, note: v.eat > 0 ? 'Keeps ' + v.eat + '% of the cost increase off the price tag.' : 'Passes the whole cost increase on to the price tag.' },
+        { id: 'home', kind: 'home', x: 1, y: .72, nx: 1, ny: .95, label: 'Shoppers', note: 'Pay ' + kit.fmt(year, '$', 2) + ' more on each $100 item after a year.' }
+      ],
+      flows: [
+        { from: 'ship', to: 'gate', who: 'box', n: flowIn, travel: 2, size: 1.25 },
+        { from: 'gate', to: 'shelf', who: 'box', n: flowIn, travel: 2, arc: 0, size: 1.25, top: r },
+        { from: 'gate', to: 'treasury', who: 'coin', n: Math.min(8, bill / 1.5), travel: 2, arc: .3 },
+        { from: 'makers', to: 'shelf', who: 'box', n: 1 + (100 - v.imported) / 25 + y * v.imported / 15, travel: 2, color: 'var(--note)', arc: 0, size: 1.25,
+          top: Math.max(cap * v.rivals / 100, y * g), topColor: 'var(--straw)' },
+        { from: 'home', to: 'shelf', who: 'person', n: 4, travel: 3, arc: .05 }
+      ]
+    };
+
+    // Why the shelf rise is smaller than the tariff rate, step by step.
+    var steps = [
+      { name: 'If the whole $100 were tariffed', value: v.tariff, color: 'var(--muted)' },
+      { name: 'Only the ' + kit.fmt(importValue, '$', 0) + ' made abroad is tariffed', value: full, color: 'var(--muted)' }
+    ];
+    if (a > 0) steps.push({ name: 'Less what exporters cut', value: full * (1 - a), color: 'var(--muted)' });
+    if (e > 0) steps.push({ name: 'Less what retailers absorb', value: full * (1 - a) * (1 - e), color: 'var(--muted)' });
+    if (y > .005) steps.push({ name: 'With US makers taking over', value: d[12], color: 'var(--muted)' });
+    steps.push({ name: indirect > .005 ? 'Plus US rivals’ rises: the shelf price rise' : 'The shelf price rise, a year on', value: year, color: 'var(--ember)' });
+
+    var why = 'A ' + v.tariff + '% tariff isn’t a ' + v.tariff + '% price rise: it is charged only on the ' + kit.fmt(importValue, '$', 0) + ' of each $100 item that was made abroad.';
+    var lines = [], settled = 100 + total[24];
+    if (y > .05) {
+      lines.push(peak - total[24] > .3
+        ? 'At this rate imports cost more than making it here, so US makers ramp up: the price peaks at ' + kit.fmt(100 + peak, '$', 2) + ' around month ' + peakAt + ', then eases toward ' + kit.fmt(settled, '$', 2) + ' as imports dry up.'
+        : 'At this rate imports cost more than making it here, so US makers ramp up and the price levels off near ' + kit.fmt(settled, '$', 2) + '.');
+      if (S > .99) lines.push('A higher tariff wouldn’t raise that, because the cost of making it here sets the price. It would only cut imports.');
+    } else if (indirect > 0.005) lines.push(Math.round(100 * indirect / year) + '% of the rise is on goods that were never imported.');
+    if (!canSwitch && v.tariff >= 25 && importValue > 0) lines.push('There is no US-made version to switch to, so shoppers keep paying.');
 
     return {
+      scene: scene,
       readout: v.tariff === 0 ? 'No tariff, no change.' :
-        'A ' + v.tariff + '% tariff adds about ' + kit.fmt(year, '%', 1) + ' to the shelf price after a year, ' +
-        'or ' + Math.round(ofRate * 100) + '% of the tariff rate. ' +
-        (indirect > 0.005 ? Math.round(100 * i[12] / year) + '% of the rise is on goods that were never imported.' : ''),
+        'The $100 item costs ' + kit.fmt(100 + year, '$', 2) + ' a year on, up ' + kit.fmt(year, '%', 1) + '. ' + why + ' ' + lines.join(' '),
       numbers: [
-        { label: 'Shelf price, a year on', value: year, unit: '%', digits: 1 },
-        { label: 'Tariff owed per $100 item', value: bill, unit: '$', digits: 2 },
-        { label: 'Paid by shoppers, incl. domestic rivals', value: direct + indirect, unit: '$', digits: 2 }
+        { label: 'The $100 item, a year on', value: 100 + year, unit: '$', digits: 2,
+          note: year > .005 ? '+' + kit.fmt(year, '$', 2) + ' from a ' + v.tariff + '% tariff' : null },
+        { label: 'Price rise, as a share of the tariff', value: v.tariff ? 100 * year / v.tariff : 0, unit: '%', digits: 0 },
+        { label: 'Tariff collected per item, a year on', value: bill, unit: '$', digits: 2 },
+        { label: 'Imported part now made in the US', value: canSwitch ? 100 * y : 0, unit: '%', digits: 0 }
       ],
       charts: [
-        { type: 'line', title: 'Shelf price change over two years', note: '% of the old price',
-          x: { label: 'months after the tariff', values: months },
-          y: { unit: '%' },
+        { type: 'line', title: 'What shoppers pay for the $100 item, month by month', note: 'shelf price',
+          x: { label: 'months after the tariff', values: months, mark: 12, markLabel: 'A year on' },
+          y: { unit: '$', zero: false },
           series: [
-            { name: 'Total', values: total },
-            { name: 'Imported goods', values: d, color: 'var(--note)' },
-            { name: 'Domestic rivals follow', values: i, color: 'var(--olive)', dashed: true }
+            { name: 'Shelf price', values: total.map(function (x) { return 100 + x; }) },
+            { name: 'If US-made rivals held their prices', values: d.map(function (x) { return 100 + x; }), color: 'var(--note)', dashed: true },
+            { name: 'Before the tariff', values: months.map(function () { return 100; }), color: 'var(--muted)', dashed: true }
           ] },
-        { type: 'stack', title: 'Who pays the tariff on one $100 item', unit: '$',
+        { type: 'bars', title: 'Why a ' + v.tariff + '% tariff isn’t a ' + v.tariff + '% price rise', note: 'dollars on the $100 item', unit: '$', digits: 2, bars: steps },
+        { type: 'stack', title: 'Who bears the cost on one $100 item, a year on', unit: '$',
           parts: [
             { name: 'Foreign exporters', value: exporters, color: 'var(--note)' },
             { name: 'US importers and retailers', value: retailers, color: 'var(--olive)' },
-            { name: 'Shoppers', value: direct, color: 'var(--ember)' }
+            { name: 'Shoppers, in tariff', value: tariffToShoppers, color: 'var(--ember)' },
+            { name: 'Shoppers, for pricier US-made', value: switched, color: 'var(--slate)' }
           ] },
         { type: 'stack', title: 'Where the shopper’s extra money goes', unit: '$',
           parts: [
-            { name: 'Tariff, to the government', value: direct, color: 'var(--ember)' },
-            { name: 'Higher prices from US makers', value: indirect, color: 'var(--straw)' }
+            { name: 'Tariff, to the government', value: tariffToShoppers, color: 'var(--ember)' },
+            { name: 'Higher costs of making it in the US', value: switched, color: 'var(--slate)' },
+            { name: 'Higher prices from US rivals', value: indirect, color: 'var(--straw)' }
           ] }
       ]
     };
@@ -99,11 +169,13 @@ NewsKit.toy({
   assumptions: [
     { label: 'Item', value: '$100 at the old price' },
     { label: 'Direct effect timing', value: 'Half by month 2, nearly all by month 6', source: NYFED },
-    { label: 'Domestic rivals timing', value: 'Mostly months 6 to 12', source: NYFED }
+    { label: 'Domestic rivals timing', value: 'Mostly months 6 to 12', source: NYFED },
+    { label: 'US makers ramping up', value: 'Mostly months 5 to 14, once imports cost more than US-made' }
   ],
   limits: [
     'Goods only. Services, exchange rates, wages and interest rates are held still.',
-    'One item at a time. Shoppers switching to cheaper goods is not modeled.',
+    'One item at a time. Shoppers switching to a cheaper, different item is not modeled; switching to the US-made version is.',
+    'US makers ramp up within about a year here. A new factory takes years, and some goods aren’t made in the US at all.',
     'Retailers here pass on dollars, not a percentage markup. Some mark up the tariff too, which raises prices more.'
   ],
   sources: [

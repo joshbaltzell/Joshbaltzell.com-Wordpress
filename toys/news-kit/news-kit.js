@@ -9,6 +9,9 @@
  * The toy writes only model(values, kit), which returns { readout, numbers, charts }. A calculator computes
  * them directly; a time-step or agent simulation loops inside model() and returns series. Same output either way.
  *
+ * A model can also return `scene` (scene.js): places and little things moving between them, drawn live above the
+ * readout. The same picture makes the share image and the looping clip (Save image, Record a clip, clip.mjs).
+ *
  * Chart types: line (series over x, optional log scale), stack (one bar split into parts: "who pays"),
  * bars (one value per category), hist (counts in bins, for agent simulations).
  *
@@ -16,6 +19,7 @@
  */
 (function (root) {
   'use strict';
+  root.NewsKit = root.NewsKit || {};
 
   var COLORS = ['var(--ember)', 'var(--note)', 'var(--olive)', 'var(--straw)', 'var(--muted)', 'var(--slate)'];
   var SVGNS = 'http://www.w3.org/2000/svg';
@@ -86,22 +90,28 @@
     var xs = c.x.values, all = [];
     c.series.forEach(function (se) { all = all.concat(se.values); });
     if (ghost) ghost.series.forEach(function (se) { all = all.concat(se.values); });
-    if (c.y.zero !== false) all.push(0);
-    var log = c.y.log, f = log ? function (v) { return Math.log10(Math.max(v, 1e-12)); } : function (v) { return v; };
+    var log = c.y.log;
+    if (log) all = all.filter(function (v) { return v > 0; });    // a log axis can't show zero; it starts at the smallest value
+    else if (c.y.zero !== false) all.push(0);
+    if (!all.length) all = [1];
+    var f = log ? function (v) { return Math.log10(Math.max(v, 1e-12)); } : function (v) { return v; };
     var lo = Math.min.apply(null, all.map(f)), hi = Math.max.apply(null, all.map(f));
     if (lo === hi) { hi += 1; }
     var ticks = log ? niceTicks(Math.floor(lo), Math.ceil(hi), 4).filter(function (t) { return t === Math.round(t); }) : niceTicks(lo, hi, 4);
+    var tStep = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 1, tickDigits = log ? Math.max(0, -Math.min.apply(null, ticks)) : tStep >= 1 ? 0 : tStep >= .1 ? 1 : 2;
     if (!log) { lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]); } else { lo = Math.floor(lo); hi = Math.ceil(hi); }
     var X = function (i) { return PAD.l + (W - PAD.l - PAD.r) * (i / Math.max(1, xs.length - 1)); };
-    var Y = function (v) { return H - PAD.b - (H - PAD.t - PAD.b) * ((f(v) - lo) / (hi - lo)); };
+    var Y = function (v) { return H - PAD.b - (H - PAD.t - PAD.b) * ((Math.max(f(v), lo) - lo) / (hi - lo)); };
     ticks.forEach(function (t) {
       var v = log ? Math.pow(10, t) : t, y = H - PAD.b - (H - PAD.t - PAD.b) * ((t - lo) / (hi - lo));
       svg.appendChild(s('line', { x1: PAD.l, x2: W - PAD.r, y1: y, y2: y, class: t === 0 && !log ? 'nk-axis' : 'nk-grid' }));
-      var tx = s('text', { x: PAD.l - 6, y: y + 4, 'text-anchor': 'end', class: 'nk-tick' }); tx.textContent = fmt(v, c.y.unit); svg.appendChild(tx);
+      var tx = s('text', { x: PAD.l - 6, y: y + 4, 'text-anchor': 'end', class: 'nk-tick' }); tx.textContent = fmt(v, c.y.unit, tickDigits); svg.appendChild(tx);
     });
-    var every = Math.max(1, Math.ceil(xs.length / 7));
+    var every = Math.max(1, Math.ceil(xs.length / (W < 500 ? 5 : 7)));
     xs.forEach(function (x, i) {
-      if (i % every && i !== xs.length - 1) return;
+      var last = xs.length - 1;
+      if (i % every && i !== last) return;
+      if (i !== last && last - i < every * .6) return;           // leave room for the last label
       var tx = s('text', { x: X(i), y: H - PAD.b + 18, 'text-anchor': 'middle', class: 'nk-tick' }); tx.textContent = x; svg.appendChild(tx);
     });
     function path(values) { return values.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(''); }
@@ -153,7 +163,7 @@
           g ? h('span', { class: 'nk-bars__ghost', style: 'width:' + (100 * Math.abs(g.value) / max) + '%' }) : null,
           h('span', { class: 'nk-bars__fill', style: 'width:' + (100 * Math.abs(b.value) / max) + '%;background:' + (b.color || COLORS[0]) })
         ]),
-        h('span', { class: 't-mono', text: fmt(b.value, c.unit) })
+        h('span', { class: 't-mono', text: fmt(b.value, c.unit, c.digits) })
       ]));
     });
     return list;
@@ -225,7 +235,14 @@
 
     /* Inputs */
     var controls = {};
-    var form = h('div', { class: 'nk-inputs' });
+    /* The key inputs (`key: true`, else the reader's choices, else the first) sit by the result; the rest go under
+       "Change the assumptions", which starts closed on a phone so the result is on the first screen. */
+    var keyIds = inputs.filter(function (i) { return i.key; });
+    if (!keyIds.length) keyIds = inputs.filter(function (i) { return i.choice; });
+    if (!keyIds.length) keyIds = inputs.slice(0, 1);
+    keyIds = keyIds.map(function (i) { return i.id; });
+    var form = h('div', { class: 'nk-inputs' }), formMore = h('div', { class: 'nk-inputs' });
+    var narrow = root.matchMedia && root.matchMedia('(max-width: 760px)').matches;
     inputs.forEach(function (i) {
       var row;
       if (i.options) {
@@ -255,12 +272,15 @@
           ])
         ]);
       }
-      form.appendChild(row);
+      (keyIds.indexOf(i.id) > -1 ? form : formMore).appendChild(row);
     });
 
-    var presetRow = h('div', { class: 'row nk-presets' });
-    (def.presets || []).forEach(function (p) {
-      presetRow.appendChild(h('button', { type: 'button', class: 'chip', title: p.note || '', onclick: function () { Object.assign(values, defaults, p.values); sync(); } }, [p.label]));
+    /* Presets: the one that matches the current values is pressed, and its `note` shows under the row. */
+    var presetRow = h('div', { class: 'row nk-presets' }), presetNote = h('p', { class: 'small nk-preset-note', 'aria-live': 'polite' });
+    var presetBtns = (def.presets || []).map(function (p) {
+      var b = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: function () { Object.assign(values, defaults, p.values); sync(); } }, [p.label]);
+      presetRow.appendChild(b);
+      return b;
     });
     presetRow.appendChild(h('button', { type: 'button', class: 'chip', onclick: function () { Object.assign(values, defaults); sync(); } }, ['Reset to real-world numbers']));
 
@@ -279,6 +299,46 @@
     } }, ['Copy link to this scenario']);
     var pinNote = h('p', { class: 'small muted nk-pin-note' });
 
+    /* Scene, share image and clip */
+    var SC = root.NewsKitScene, scene = SC ? new SC.Scene(host) : null, last = null;
+    function slug() { return (location.pathname.replace(/\/(index\.html)?$/, '').split('/').pop() || 'toy').replace(/[^\w-]/g, ''); }
+    function cardInfo() {
+      return { question: def.question, readout: last.readout, site: def.site,
+        numbers: (last.numbers || []).map(function (n) { return { label: n.label, text: fmt(n.value, n.unit, n.digits) }; }) };
+    }
+    function cardFrame(t, c) {
+      c = c || document.createElement('canvas');
+      if (!c.width || c.width === 300) { c.width = 1200; c.height = 630; }
+      return SC.card(c, SC.palette(host), last.scene || null, cardInfo(), t);
+    }
+    function save(blob, name) {
+      var a = h('a', { href: URL.createObjectURL(blob), download: name });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    }
+    var imageBtn = SC ? h('button', { type: 'button', class: 'btn', onclick: function () {
+      cardFrame(1.7).toBlob(function (b) { if (b) save(b, slug() + '.png'); });
+    } }, ['Save image']) : null;
+    var clipBtn = SC && root.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? h('button', { type: 'button', class: 'btn', onclick: function () {
+      if (clipBtn.disabled) return;
+      var c = cardFrame(0), types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+      var type = types.filter(function (x) { return MediaRecorder.isTypeSupported(x); })[0];
+      if (!type) return;
+      var rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 6e6 }), chunks = [], t0 = performance.now();
+      rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = function () { clipBtn.disabled = false; clipBtn.textContent = 'Record a clip'; save(new Blob(chunks, { type: type }), slug() + (type.indexOf('mp4') > -1 ? '.mp4' : '.webm')); };
+      clipBtn.disabled = true;
+      rec.start();
+      (function tick() {
+        var t = (performance.now() - t0) / 1000;
+        if (t >= SC.LOOP) { rec.stop(); return; }
+        cardFrame(t, c); clipBtn.textContent = 'Recording ' + Math.ceil(SC.LOOP - t) + '…';
+        requestAnimationFrame(tick);
+      })();
+    } }, ['Record a clip']) : null;
+    /* For clip.mjs: draw frame t of the share card and hand it back as a PNG. */
+    root.NewsKit.current = { loop: SC ? SC.LOOP : 0, frame: function (t) { return cardFrame(t).toDataURL('image/png'); } };
+
     /* Notes */
     var assumptions = h('table', { class: 'nk-table' });
     var notes = h('section', { class: 'panel nk-notes' }, [
@@ -289,15 +349,37 @@
       def.credit ? h('p', { class: 'credit', html: def.credit }) : null
     ]);
 
+    var moreCount = inputs.length - keyIds.length;
+    var moreNote = h('span', { class: 'nk-more__note small muted' });
+    var more = moreCount ? h('details', { class: 'nk-more', open: !narrow }, [
+      h('summary', {}, [h('span', { class: 'nk-more__title', text: 'Change the assumptions' }), moreNote]),
+      formMore
+    ]) : null;
+    var outPanel = h('section', { class: 'panel nk-out', 'aria-label': 'Result' }, [scene && scene.el, readout, numbers, charts, h('div', { class: 'row' }, [pinBtn, linkBtn, imageBtn, clipBtn]), pinNote]);
+
+    /* On a phone, a bar at the bottom keeps the headline numbers in sight while the assumptions are open. */
+    var peek = h('div', { class: 'nk-peek', 'aria-hidden': 'true' });
+    var seen = { numbers: true, more: false };
+    function showPeek() { peek.classList.toggle('is-on', !seen.numbers && seen.more); }
+    if ('IntersectionObserver' in root) {
+      new IntersectionObserver(function (es) { es.forEach(function (e) { seen[e.target === numbers ? 'numbers' : 'more'] = e.isIntersecting; }); showPeek(); }).observe(numbers);
+    }
+
     host.classList.add('toy', 'nk');
     host.append(
       head,
       h('div', { class: 'nk-main' }, [
-        h('section', { class: 'panel nk-controls', 'aria-label': 'Inputs' }, [form, presetRow]),
-        h('section', { class: 'panel nk-out', 'aria-label': 'Result' }, [readout, numbers, charts, h('div', { class: 'row' }, [pinBtn, linkBtn]), pinNote])
+        h('div', { class: 'nk-controls' }, [
+          h('section', { class: 'panel nk-try', 'aria-label': 'Try this' }, [form, presetRow, presetNote]),
+          more ? h('section', { class: 'panel nk-more-panel', 'aria-label': 'Assumptions' }, [more]) : null
+        ]),
+        outPanel
       ]),
-      notes
+      notes,
+      peek
     );
+    if (more && 'IntersectionObserver' in root) new IntersectionObserver(function (es) { seen.more = es[0].isIntersecting && more.open; showPeek(); }).observe(formMore);
+    if (more) more.addEventListener('toggle', function () { if (!more.open) { seen.more = false; showPeek(); } });
 
     function set(id, v) { values[id] = v; sync(); }
     var urlTimer;
@@ -307,23 +389,44 @@
         if (c.range) { c.range.value = values[i.id]; c.out.textContent = fmt(+values[i.id], i.unit, i.digits); }
         else [].forEach.call(c.group.children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === String(values[i.id]))); });
       });
+      var on = -1;
+      (def.presets || []).forEach(function (p, k) {
+        var all = Object.assign({}, defaults, p.values);
+        var match = inputs.every(function (i) { return String(values[i.id]) === String(all[i.id]); });
+        if (match && on < 0) on = k;
+        presetBtns[k].setAttribute('aria-pressed', String(match && on === k));
+      });
+      presetNote.textContent = on > -1 && def.presets[on].note ? def.presets[on].note : '';
+      presetNote.hidden = !presetNote.textContent;
+      if (more) {
+        var changed = inputs.filter(function (i) { return keyIds.indexOf(i.id) < 0 && String(values[i.id]) !== String(defaults[i.id]); }).length;
+        moreNote.textContent = moreCount + ' more' + (changed ? ' · ' + changed + ' changed' : ' · real-world values');
+      }
       render();
       clearTimeout(urlTimer);
       urlTimer = setTimeout(function () { try { history.replaceState(null, '', scenarioUrl()); } catch (e) { /* sandboxed */ } }, 250);
     }
 
     function render() {
-      var r = def.model(Object.assign({}, values), kitApi);
+      var r = last = def.model(Object.assign({}, values), kitApi);
+      if (scene) scene.set(r.scene || null);
       readout.textContent = r.readout || '';
+      peek.replaceChildren.apply(peek, (r.numbers || []).slice(0, 2).map(function (n) {
+        return h('div', {}, [h('span', { class: 'small muted', text: n.label }), h('b', { class: 't-mono', text: fmt(n.value, n.unit, n.digits) + (n.note ? ' ' : '') }, n.note ? [h('small', { text: n.note })] : null)]);
+      }));
       numbers.replaceChildren.apply(numbers, (r.numbers || []).map(function (n, i) {
         var was = pinned && pinned.numbers && pinned.numbers[i];
         var delta = was ? n.value - was.value : null;
         return h('div', {}, [
           h('dt', { text: n.label }),
           h('dd', { class: 'readout', text: fmt(n.value, n.unit, n.digits) }),
+          n.note ? h('dd', { class: 'small nk-number-note', text: n.note }) : null,
           was ? h('dd', { class: 'small muted', text: 'A: ' + fmt(was.value, n.unit, n.digits) + (Math.abs(delta) > 1e-9 ? ' (' + (delta > 0 ? '+' : '−') + fmt(Math.abs(delta), n.unit, n.digits) + ')' : '') }) : null
         ]);
       }));
+      // Narrow screens get a narrower drawing, so chart text stays readable instead of shrinking with the SVG.
+      var cw = charts.clientWidth || host.clientWidth || 640;
+      W = cw < 520 ? 400 : 640; H = cw < 520 ? 250 : 260;
       charts.replaceChildren.apply(charts, (r.charts || []).map(function (c, i) {
         var g = pinned && pinned.charts && pinned.charts[i] && pinned.charts[i].type === c.type ? pinned.charts[i] : null;
         return h('figure', { class: 'nk-chart' }, [
@@ -356,5 +459,5 @@
     return { values: values, set: set };
   }
 
-  root.NewsKit = { toy: toy, fmt: fmt, rng: rng };
+  root.NewsKit.toy = toy; root.NewsKit.fmt = fmt; root.NewsKit.rng = rng;
 })(window);

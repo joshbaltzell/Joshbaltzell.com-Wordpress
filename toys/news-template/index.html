@@ -11,6 +11,7 @@
 <body>
 <main id="toy"></main>
 <script src="../news-kit/news-kit.js"></script>
+<script src="../news-kit/scene.js"></script>
 <script>
 /* Copy this folder to news-<topic>/ and fill in the definition. See ../news-kit/README.md. */
 var SOURCE = { label: 'Who, month year', url: 'https://example.com/' };
@@ -34,6 +35,18 @@ NewsKit.toy({
     var end = line[line.length - 1];
     return {
       readout: 'In plain words: the result is ' + kit.fmt(end, '×', 2) + '.',
+      // A picture of the mechanism. Swap the places and flows for the story's own.
+      scene: {
+        places: [
+          { id: 'from', kind: 'factory', x: 0, y: .6, label: 'Where it starts', note: 'What happens here.' },
+          { id: 'via', kind: 'gate', x: .5, y: .6, label: 'What changes', tag: v.a + '%' },
+          { id: 'to', kind: 'store', x: 1, y: .6, label: 'Where it ends', tag: kit.fmt(end, '×', 2) }
+        ],
+        flows: [
+          { from: 'from', to: 'via', who: 'box', n: 2 + v.b, travel: 2 },
+          { from: 'via', to: 'to', who: 'box', n: 2 + v.b * v.a / 100, travel: 2 }
+        ]
+      },
       numbers: [{ label: 'Result after 12 months', value: end, unit: '×', digits: 2 }],
       charts: [
         { type: 'line', title: 'Over time', x: { label: 'months', values: steps }, y: { unit: '×' },

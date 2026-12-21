@@ -45,3 +45,4 @@ node_modules/
 # Log files
 *.log
 debug.log
+toys/clips/
