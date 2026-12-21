@@ -1,0 +1,105 @@
+{
+  "note": "The whole explorer the four toys were cut from: out from the galaxies to the sky, then back into the picture. Its panels are hidden so the picture fills the frame.",
+  "url": "/wp-content/uploads/toys/patch-of-sky/v5/index.html",
+  "theme": "dark",
+  "width": 540,
+  "hide": ".panel, #credit, #edge-note, #mwbar",
+  "credit": "Image: NASA, Caltech/IPAC, STScI. Moon: NASA SVS.",
+  "captions": [
+    {
+      "text": "Nearly every smudge here is a galaxy, not a star.",
+      "seconds": 3.6
+    },
+    {
+      "text": "To your eyes, this patch of sky is nearly empty: a few faint stars and a lot of dark.",
+      "seconds": 5.2
+    },
+    {
+      "text": "NASA’s Roman telescope looked at it and found about 300,000 galaxies. The count is an estimate.",
+      "seconds": 7.2
+    }
+  ],
+  "still": 1,
+  "before": [
+    {
+      "click": "#story-next",
+      "quiet": true
+    },
+    {
+      "wait": 2
+    },
+    {
+      "click": "#story-next",
+      "quiet": true
+    },
+    {
+      "wait": 7.5
+    },
+    {
+      "click": "#story-next",
+      "quiet": true
+    },
+    {
+      "wait": 2
+    },
+    {
+      "click": "#story-next",
+      "quiet": true
+    },
+    {
+      "wait": 5.5
+    },
+    {
+      "click": "#story-next",
+      "quiet": true
+    },
+    {
+      "wait": 2
+    },
+    {
+      "wheel": -1200,
+      "at": [
+        0.42,
+        0.5
+      ],
+      "seconds": 2
+    },
+    {
+      "wait": 2
+    }
+  ],
+  "steps": [
+    {
+      "wait": 1
+    },
+    {
+      "click": "#btn-sky",
+      "quiet": true
+    },
+    {
+      "wait": 5.6
+    },
+    {
+      "click": "#story-next",
+      "quiet": true
+    },
+    {
+      "wait": 4.4
+    },
+    {
+      "click": "#story-next",
+      "quiet": true
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "wheel": -1100,
+      "at": [
+        0.42,
+        0.4
+      ],
+      "seconds": 2.6
+    }
+  ]
+}
