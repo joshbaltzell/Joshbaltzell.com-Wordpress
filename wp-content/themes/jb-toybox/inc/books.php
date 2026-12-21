@@ -262,8 +262,8 @@ function jb_book_amazon_url( $book, $tag ) {
 }
 
 /**
- * A book's cover picture on Open Library, by its cover number. It is loaded from Open Library, as they ask, and
- * only when a reader opens the book (books.js). default=false makes a missing cover fail rather than show a blank.
+ * A book's cover picture on Open Library, by its cover number. It is loaded from Open Library, as they ask, for the
+ * books on screen and the one being opened (books.js). default=false makes a missing cover fail rather than show a blank.
  *
  * @param int $id Open Library cover number.
  * @return string

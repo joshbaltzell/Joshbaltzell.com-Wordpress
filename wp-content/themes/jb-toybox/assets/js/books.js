@@ -122,7 +122,7 @@
      ['book-open__cover-by', b.querySelector('.book__by').textContent]].forEach(function (x) {
       var s = document.createElement('span'); s.className = x[0]; s.textContent = x[1]; el.appendChild(s);
     });
-    // The real cover from Open Library, if the book has one: fetched only now, when the book is opened.
+    // The real cover from Open Library, if the book has one: usually fetched already (see the end of this file).
     if (b.dataset.cover) {
       var img = new Image();
       img.className = 'book-open__art'; img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
@@ -251,7 +251,7 @@
       // If the cover picture is still on its way, hold the closed book a moment (never long) so you see it.
       var art = frontEl.querySelector('.book-open__art'), held = false;
       function go() { if (held || state !== 'opening') return; held = true; then(swing(true), function () { if (state === 'opening') state = 'open'; }); }
-      if (art && !art.complete) { art.addEventListener('load', go); art.addEventListener('error', go); later(go, 450); } else go();
+      if (art && !art.complete) { art.addEventListener('load', go); art.addEventListener('error', go); later(go, 700); } else go();
     });
   }
 
@@ -306,15 +306,33 @@
     });
   }
 
-  // Resting the pointer on a spine starts fetching its cover picture, so it is there when the book turns round.
-  var rest = 0, fetched = {};
-  list.addEventListener('pointerover', function (e) {
-    var bk = e.target.closest && e.target.closest('.book');
-    clearTimeout(rest);
-    if (!bk || !bk.dataset.cover || fetched[bk.dataset.cover]) return;
-    rest = setTimeout(function () { var i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = bk.dataset.cover; fetched[bk.dataset.cover] = 1; }, 150);
-  });
-  list.addEventListener('pointerout', function () { clearTimeout(rest); });
+  // Cover pictures are fetched ahead of time, so one is there when its book turns round: for the books on screen
+  // or about to be (a few at a time, nearest first come first), and at once for a book that is pointed at or
+  // pressed. Nothing is fetched ahead for readers who have asked their browser to save data.
+  var fetched = {}, queue = [], busy = 0;
+  function pump() {
+    while (busy < 4 && queue.length) {
+      var i = new Image(); busy++;
+      i.onload = i.onerror = function () { busy--; pump(); };
+      i.referrerPolicy = 'no-referrer'; i.src = queue.shift();
+    }
+  }
+  function fetchCover(bk, first) {
+    var u = bk && bk.dataset.cover;
+    if (!u || fetched[u]) return;
+    fetched[u] = 1; if (first) queue.unshift(u); else queue.push(u);
+    pump();
+  }
+  var saving = navigator.connection && navigator.connection.saveData;
+  if (!saving && 'IntersectionObserver' in window) {
+    var seen = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { seen.unobserve(e.target); fetchCover(e.target); } });
+    }, { rootMargin: '300px 0px' });
+    [].forEach.call(list.querySelectorAll('.book[data-cover]'), function (bk) { seen.observe(bk); });
+  }
+  function eager(e) { fetchCover(e.target.closest && e.target.closest('.book'), true); }
+  list.addEventListener('pointerover', eager);
+  list.addEventListener('pointerdown', eager);
   list.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('.book__link');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
