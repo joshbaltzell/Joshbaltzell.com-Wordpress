@@ -59,6 +59,46 @@ function zip( $entries, $edit = null ) {
 	return $bytes;
 }
 
+/**
+ * A ZIP whose last entry claims a zip64 size, for sizes ZipArchive won't write. Read back by PHP, one of 2^63 or
+ * more is negative.
+ */
+function zip64( $files, $claim ) {
+	$out  = '';
+	$list = '';
+	$n    = 0;
+	foreach ( $files + array( 'z.txt' => 'x' ) as $name => $data ) {
+		$last  = ++$n > count( $files );
+		$body  = $last ? $data : gzdeflate( $data, 9 );
+		$how   = $last ? 0 : 8;
+		$size  = $last ? 0xFFFFFFFF : strlen( $data );
+		$extra = $last ? pack( 'vvPP', 1, 16, $claim, strlen( $body ) ) : '';
+		$at    = strlen( $out );
+		$out  .= pack( 'VvvvvvVVVvv', 0x04034b50, 45, 0, $how, 0, 0x21, crc32( $data ), $last ? 0xFFFFFFFF : strlen( $body ), $size, strlen( $name ), strlen( $extra ) ) . $name . $extra . $body;
+		$extra = $last ? pack( 'vvP', 1, 8, $claim ) : '';
+		$list .= pack( 'VvvvvvvVVVvvvvvVV', 0x02014b50, 45, 45, 0, $how, 0, 0x21, crc32( $data ), strlen( $body ), $size, strlen( $name ), strlen( $extra ), 0, 0, 0, 0, $at ) . $name . $extra;
+	}
+	return $out . $list . pack( 'VvvvvVVv', 0x06054b50, 0, 0, $n, $n, strlen( $list ), strlen( $out ), 0 );
+}
+
+/** The most that is unpacked at any moment while an upload runs, in bytes, and its answer. */
+function peak( $name, $zip ) {
+	global $toys;
+	$m    = curl_multi_init();
+	$c    = handle( "/wp-json/jb/v1/toys/$name", options( $zip ) );
+	$peak = 0;
+	curl_multi_add_handle( $m, $c );
+	do {
+		curl_multi_exec( $m, $on );
+		usleep( 5000 );
+		clearstatcache();
+		$peak = max( $peak, array_sum( array_map( function ( $f ) {
+			return (int) @filesize( $f );
+		}, glob( "$toys/.incoming/*/*" ) ) ) );
+	} while ( $on );
+	return array( $peak, curl_getinfo( $c, CURLINFO_RESPONSE_CODE ), curl_multi_getcontent( $c ) );
+}
+
 function versions( $toy ) {
 	global $toys;
 	$v = array_map( 'basename', glob( "$toys/$toy/v*" ) );
@@ -133,6 +173,36 @@ if ( 'admin' !== getenv( 'ONLY' ) ) {
 	check( '(an administrator\'s still works there)', false !== strpos( call( '/xmlrpc.php', array( CURLOPT_HTTPHEADER => array( 'Content-Type: text/xml' ), CURLOPT_POSTFIELDS => sprintf( $xml, $u, $p ) ) )['body'], 'blogid' ) );
 	check( '(and everyone else\'s REST is unchanged)', 200 === call( '/wp-json/wp/v2/users/me', array( CURLOPT_USERPWD => getenv( 'TOY_ED' ) ) )['status'] && 200 === call( '/wp-json/wp/v2/posts' )['status'] );
 
+	$cookies = "$work/botjar";
+	call( '/wp-login.php', array( CURLOPT_COOKIEJAR => $cookies, CURLOPT_COOKIEFILE => $cookies, CURLOPT_COOKIE => 'wordpress_test_cookie=WP%20Cookie%20check', CURLOPT_POSTFIELDS => http_build_query( array( 'log' => 'bot', 'pwd' => 'bot-pass', 'testcookie' => 1 ) ) ) );
+	file_put_contents( $cookies, preg_replace( '/^((?:#HttpOnly_)?\S+\t\S+\t\S+\t)TRUE/m', '$1FALSE', (string) file_get_contents( $cookies ) ) );
+	check( '(its account password does sign in)', false !== strpos( file_get_contents( $cookies ), 'wordpress_logged_in' ) );
+	// WordPress itself refuses the profile and the dashboard; the others are ours to refuse.
+	foreach ( array( 'authorize-application.php?app_name=x', 'profile.php', 'index.php', 'admin-ajax.php?action=rest-nonce', 'admin-post.php?action=x' ) as $screen ) {
+		$r = call( "/wp-admin/$screen", array( CURLOPT_COOKIEFILE => $cookies ) );
+		check( "signed in, /wp-admin/$screen: 403", 403 === $r['status'] && ( in_array( $screen, array( 'profile.php', 'index.php' ), true ) || false !== strpos( $r['body'], 'can only upload toys' ) ), $r['status'] . ' ' . substr( strip_tags( $r['body'] ), -200 ) );
+	}
+	check( '(admin-ajax and admin-post are unchanged for visitors)', 400 === call( '/wp-admin/admin-ajax.php?action=x' )['status'] && 400 === call( '/wp-admin/admin-post.php?action=x' )['status'] );
+
+	echo "The role\n";
+	$wp = function ( $code ) {
+		return trim( (string) shell_exec( 'wp --path=' . escapeshellarg( getenv( 'TOY_ROOT' ) ) . ' eval ' . escapeshellarg( $code ) . ' 2>/dev/null' ) );
+	};
+	$saved = function () {
+		$db = mysqli_connect( '127.0.0.1', 'root', '', 'toys', (int) ( getenv( 'DBPORT' ) ?: 8932 ) );
+		return array_keys( unserialize( $db->query( "SELECT option_value FROM wp_options WHERE option_name = 'wp_user_roles'" )->fetch_row()[0] ) );
+	};
+	$wp( 'add_role( "shop", "Shop", array( "read" => true ) ); get_role( "editor" )->add_cap( "sell" );' );
+	check( 'another plugin saving roles doesn\'t save ours with them', in_array( 'shop', $saved(), true ) && ! in_array( 'jb_toy_uploader', $saved(), true ), implode( ' ', $saved() ) );
+	check( 'and it still works after that', '1' === $wp( 'echo (int) user_can( get_user_by( "login", "bot" ), "jb_upload_toys" );' ) && '1' === $wp( 'echo (int) get_role( "editor" )->has_cap( "sell" );' ) );
+	$wp( 'remove_role( "shop" );' );
+	putenv( 'HTTP_X_TEST_OFF=1' ); // wp-config.php sees it as the header
+	check( 'uploads off: there is no such role', '0' === $wp( 'echo (int) wp_roles()->is_role( "jb_toy_uploader" );' ) );
+	$wp( 'get_user_by( "login", "bot" )->set_role( "subscriber" );' ); // what saving the user's profile does
+	check( 'uploads off: giving the account another role doesn\'t wake its password', 401 === call( '/wp-json/wp/v2/users/me', array( CURLOPT_USERPWD => getenv( 'TOY_BOT' ), CURLOPT_HTTPHEADER => array( 'X-Test-Off: 1' ) ) )['status'] );
+	putenv( 'HTTP_X_TEST_OFF' );
+	$wp( 'get_user_by( "login", "bot" )->set_role( "jb_toy_uploader" );' );
+
 	echo "Names\n";
 	// PHP's own server, before 8.4, answers an address with a dot in it without asking WordPress.
 	foreach ( array( 'Test-Toy' => 400, 'test_toy' => 400, 'test--toy' => 400, '-toy' => 400, 'test%0atoy' => 404, 'test-toy%00' => 400, '.incoming' => PHP_VERSION_ID < 80400 ? 404 : 400, '%2e%2e' => 403, '..%2ftest-toy' => 403, 'no-such-toy' => 404, str_repeat( 'a', 81 ) => 400 ) as $name => $status ) {
@@ -188,6 +258,13 @@ if ( 'admin' !== getenv( 'ONLY' ) ) {
 			check( "$what: says nothing about the server", false, $r['body'] );
 		}
 	}
+	unset( $big, $liar );
+	$fat = array( 'index.html' => 'x' ) + array_fill_keys( array( 'a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt' ), str_repeat( "\0", 50 * 1024 * 1024 ) );
+	foreach ( array( -( 1 << 40 ), -1, PHP_INT_MIN, 1 << 40 ) as $claim ) {
+		$r = peak( 'test-toy', zip64( $fat, $claim ) );
+		check( "300 MB hidden behind a size of $claim: 422, nothing unpacked", 422 === $r[1] && 0 === $r[0] && 'v1 v2 v3' === versions( 'test-toy' ), json_encode( $r ) );
+	}
+	unset( $fat );
 	$r = upload( 'test-toy', '' );
 	check( 'nothing sent: 400', 400 === $r['status'], $r['body'] );
 	$r = upload( 'test-toy', str_repeat( 'x', 41 * 1024 * 1024 ) );
@@ -223,15 +300,42 @@ if ( 'admin' !== getenv( 'ONLY' ) ) {
 		$whole = $whole && "<!doctype html>racer $i" === @file_get_contents( "$toys/race-toy/v{$one['version']}/index.html" ) && "/* racer $i */" === @file_get_contents( "$toys/race-toy/v{$one['version']}/js/game.js" );
 	}
 	check( 'and each holds its own files', $whole );
+	$said = array_map( function ( $i ) {
+		return meta( "many-$i", 'toy_version' );
+	}, range( 0, 6 ) );
+	check( 'all seven posts that play it say so', 7 === count( array_filter( $said ) ), json_encode( $said ) );
 	$r = $race( 'same-toy', array_fill( 0, 4, zip( $page( 'same' ) ) ) );
 	check( 'four copies of one upload make one version', 'v1 v2' === versions( 'same-toy' ) && array( 2, 2, 2, 2 ) === array_column( $r, 'version' ), json_encode( $r ) );
 
 	echo "Limits and cleaning up\n";
-	$last = array();
-	for ( $i = 0; $i < 10; $i++ ) {
-		$last = upload( 'busy-toy', zip( $page( "busy $i" ) ) );
+	$zips = array();
+	for ( $i = 0; $i < 20; $i++ ) {
+		$zips[] = zip( $page( "busy $i" ) );
 	}
-	check( 'the 11th version in a day: 429', 429 === $last['status'] && 11 > count( glob( "$toys/busy-toy/v*" ) ), $last['body'] );
+	$r = $race( 'busy-toy', $zips );
+	check( '20 at once: exactly 10 versions in the day, the rest refused', 10 === count( glob( "$toys/busy-toy/v*" ) ) && 11 === count( array_filter( $r, function ( $one ) {
+		return 'jb_toys_daily' === ( $one['code'] ?? '' );
+	} ) ), json_encode( $r ) );
+	$newest = 0;
+	foreach ( $r as $i => $one ) {
+		$newest = 10 === ( $one['version'] ?? 0 ) ? $i : $newest;
+	}
+	check( 'at the limit: 429', 429 === upload( 'busy-toy', zip( $page( 'more' ) ) )['status'] );
+	check( 'at the limit, "no change" is still the answer to no change', 200 === upload( 'busy-toy', $zips[ $newest ] )['status'] );
+	mkdir( "$toys/.incoming/killed", 0755 );
+	mkdir( "$toys/.incoming/running", 0755 );
+	touch( "$toys/.incoming/killed", time() - 3700 );
+	for ( $i = 1; count( glob( "$toys/*/v*", GLOB_ONLYDIR ) ) < 60; $i++ ) {
+		mkdir( "$toys/filler/v$i", 0755, true );
+	}
+	$r = upload( 'test-toy', zip( $page( 'sixty-first' ) ) );
+	check( 'the 61st version on the site in a day: 429', 429 === $r['status'] && 'v1 v2 v3' === versions( 'test-toy' ), $r['body'] );
+	foreach ( glob( "$toys/filler/v*" ) as $old ) {
+		rmdir( $old );
+	}
+	rmdir( "$toys/filler" );
+	check( 'what a killed upload left goes after an hour; one still running is left alone', ! is_dir( "$toys/.incoming/killed" ) && is_dir( "$toys/.incoming/running" ) );
+	rmdir( "$toys/.incoming/running" );
 	check( 'no half-made versions left', ! glob( "$toys/.incoming/*", GLOB_ONLYDIR ), implode( ' ', glob( "$toys/.incoming/*", GLOB_ONLYDIR ) ) );
 	check( 'no temporary ZIPs left', ! glob( "$work/tmp/jbtoy*" ) );
 	chmod( "$toys/second-toy", 0555 );
@@ -262,12 +366,17 @@ $send = function ( $fields, $zip = null ) use ( $boss, $nonce, $work ) {
 $says = function ( $what, $want, $got ) {
 	check( "$what", 1 === preg_match( $want, $got ), $got );
 };
-$says( 'a new toy starts at v1; a type not allowed is left out and counted', '#^Added new-toy v1: https://\S+/toys/new-toy/v1/index\.html \(1 file was left out because its type is not allowed\.\)$#', $send( array( 'jb_toy_slug' => 'New toy' ), zip( array( 'game/index.html' => 'one', 'game/x.exe' => 'x', '__MACOSX/game/._index.html' => 'x', 'game/.DS_Store' => 'x' ) ) ) );
+$says( 'a new toy starts at v1; a type not allowed is left out and counted', '#^Added new-toy v1: https://\S+/toys/new-toy/v1/index\.html \(1 file was left out because its type is not allowed\.\)(?: Left out: game/x\.exe\.)?$#', $send( array( 'jb_toy_slug' => 'New toy' ), zip( array( 'game/index.html' => 'one', 'game/x.exe' => 'x', '__MACOSX/game/._index.html' => 'x', 'game/.DS_Store' => 'x' ) ) ) );
 check( 'with the wrapping folder gone', 'one' === @file_get_contents( "$toys/new-toy/v1/index.html" ) && ! file_exists( "$toys/new-toy/v1/x.exe" ) );
 $says( 'the same files again still make v2', '#^Added new-toy v2: #', $send( array( 'jb_toy_slug' => 'new-toy' ), zip( array( 'index.html' => 'one' ) ) ) );
 $says( 'a pasted page, linked to its post', '#^Added second-toy v\d+: \S+ It is now the Play link of "Second toy"\.$#', $send( array( 'jb_toy_slug' => 'second-toy', 'jb_toy_html' => '<p>it\'s "quoted"</p>', 'jb_toy_play' => 1 ) ) );
 check( 'saved as typed', '<p>it\'s "quoted"</p>' === file_get_contents( "$toys/second-toy/" . basename( (string) @end( explode( ' ', versions( 'second-toy' ) ) ) ) . '/index.html' ) && '/play/second-toy/' === meta( 'second-toy', 'toy_play_url' ) );
 $says( 'no post with that name', '#No post has that name, so no Play link was changed\.$#', $send( array( 'jb_toy_slug' => 'new-toy', 'jb_toy_html' => 'x', 'jb_toy_play' => 1 ) ) );
+if ( 'admin' !== getenv( 'ONLY' ) ) {
+	$says( 'names what it left out, escaped; messages.pl.json is fine', '#^Added new-toy v\d+: \S+ \(6 files were left out .*\) Left out: a\.exe, b&c\.exe, d\.php\.js, e\.PHP7\.json, f and more\.$#', $send( array( 'jb_toy_slug' => 'new-toy' ), zip( array( 'index.html' => 'x', 'i18n/messages.pl.json' => '{}', 'a.exe' => '', 'b&c.exe' => '', 'd.php.js' => '', 'e.PHP7.json' => '', 'f' => '', 'g' => '' ) ) ) );
+	$got = call( '/play/new-toy/' )['to'];
+	check( 'and messages.pl.json is there', is_file( dirname( $toys . preg_replace( '#^.*/toys#', '', $got ) ) . '/i18n/messages.pl.json' ), $got );
+}
 $says( 'no name', '#^Give the toy a name first#', $send( array( 'jb_toy_slug' => '', 'jb_toy_html' => 'x' ) ) );
 $says( 'nothing to upload', '#^Choose a ZIP#', $send( array( 'jb_toy_slug' => 'new-toy' ) ) );
 $says( 'not a ZIP', '#^That file could not be opened as a ZIP\.$#', $send( array( 'jb_toy_slug' => 'other-toy' ), 'hello' ) );

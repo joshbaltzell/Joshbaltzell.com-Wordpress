@@ -20,6 +20,7 @@ const JB_TOYS_MAX_FILES = 3000;
 const JB_TOYS_MAX_DEPTH = 12;               // folders inside folders
 const JB_TOYS_MAX_ZIP   = 40 * 1024 * 1024; // the largest ZIP a script may send
 const JB_TOYS_MAX_DAILY = 10;               // new versions of one toy in a day before a script is told to stop
+const JB_TOYS_MAX_ALL   = 60;               // the same for all toys together
 const JB_TOYS_ROLE      = 'jb_toy_uploader';
 const JB_TOYS_CAP       = 'jb_upload_toys';
 
@@ -211,8 +212,9 @@ function jb_toys_entry_ok( $z, $i, $rel ) {
 	if ( array_intersect( array( '', '.', '..' ), $segments ) || count( $segments ) > JB_TOYS_MAX_DEPTH ) {
 		return false;
 	}
-	// Control characters, a Windows drive or stream (C:, a:b), and anything a server might run (x.php.js).
-	if ( preg_match( '/[\x00-\x1f\x7f:]/', $rel ) || preg_match( '/\.(php\d*|phtml|phar|pht|cgi|pl|py|sh)(\.|$)/i', basename( $rel ) ) ) {
+	// Control characters, a Windows drive or stream (C:, a:b), and PHP under another ending (x.php.js), which some
+	// servers run. Other double endings are fine: messages.pl.json is Polish.
+	if ( preg_match( '/[\x00-\x1f\x7f:]/', $rel ) || preg_match( '/\.(php[^.]*|phtml|phar|pht)(\.|$)/i', basename( $rel ) ) ) {
 		return false;
 	}
 	// A ZIP made on a Unix machine keeps each file's kind in the high half of its attributes. Only plain files pass, so no symlinks.
@@ -222,6 +224,20 @@ function jb_toys_entry_ok( $z, $i, $rel ) {
 		return false;
 	}
 	return in_array( strtolower( pathinfo( $rel, PATHINFO_EXTENSION ) ), jb_toys_allowed_types(), true );
+}
+
+/**
+ * The first few of the names that were left out, for a message. The caller still escapes it.
+ *
+ * @param string[] $names The names, as the ZIP has them.
+ * @return string
+ */
+function jb_toys_some( $names ) {
+	$some = array();
+	foreach ( array_slice( $names, 0, 5 ) as $name ) {
+		$some[] = mb_substr( sanitize_text_field( $name ), 0, 80 );
+	}
+	return implode( ', ', $some ) . ( count( $names ) > 5 ? ' and more' : '' );
 }
 
 /**
@@ -263,10 +279,18 @@ function jb_toys_unpack_open( $z, $dest, &$skipped, $strict ) {
 	if ( $z->numFiles > JB_TOYS_MAX_FILES * 3 ) { // folders and macOS extras aren't counted below, but they aren't free either
 		return $too_big;
 	}
-	$names = array();
-	$total = 0;
+	$damaged = new WP_Error( 'jb_toys', __( 'That ZIP is damaged, so nothing was added. Make it again and try once more.', 'jb-toybox' ) );
+	$names   = array();
+	$total   = 0;
 	for ( $i = 0; $i < $z->numFiles; $i++ ) {
 		$stat = $z->statIndex( $i );
+		if ( false === $stat ) {
+			return $damaged;
+		}
+		// Each size on its own first: one of 2^63 or more arrives as a negative number, which would cancel out the total.
+		if ( $stat['size'] < 0 || $stat['size'] > JB_TOYS_MAX_BYTES ) {
+			return $too_big;
+		}
 		$name = str_replace( '\\', '/', (string) $stat['name'] );
 		if ( '/' === substr( $name, -1 ) || preg_match( '#(^|/)(__MACOSX|\.(?!\.?/))#', $name ) ) {
 			continue;
@@ -304,18 +328,22 @@ function jb_toys_unpack_open( $z, $dest, &$skipped, $strict ) {
 		}
 	}
 	if ( $strict && $skipped ) {
-		$some = implode( ', ', array_map( 'sanitize_text_field', array_slice( $skipped, 0, 5 ) ) );
 		/* translators: 1: number of files, 2: the first few names. */
-		return new WP_Error( 'jb_toys', sprintf( __( 'Nothing was added. %1$d file(s) in that ZIP are not allowed in a toy: %2$s', 'jb-toybox' ), count( $skipped ), $some ) );
+		return new WP_Error( 'jb_toys', sprintf( __( 'Nothing was added. %1$d file(s) in that ZIP are not allowed in a toy: %2$s', 'jb-toybox' ), count( $skipped ), jb_toys_some( $skipped ) ) );
 	}
 
 	$written = 0;
+	$total   = 0; // counted again, from what really comes out
 	foreach ( $keep as $i => $rel ) {
 		$stat = $z->statIndex( $i );
-		// Reads no more than the size the ZIP declares, which is what the limit above added up.
+		// Reads no more than the size the ZIP declares for this file.
 		$data = 0 === (int) $stat['size'] ? '' : @$z->getFromIndex( $i ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- checked on the next line.
 		if ( false === $data || strlen( $data ) !== (int) $stat['size'] || crc32( $data ) !== (int) $stat['crc'] ) {
-			return new WP_Error( 'jb_toys', __( 'That ZIP is damaged, so nothing was added. Make it again and try once more.', 'jb-toybox' ) );
+			return $damaged;
+		}
+		$total += strlen( $data );
+		if ( $total > JB_TOYS_MAX_BYTES ) {
+			return $too_big;
 		}
 		$target = $dest . '/' . $rel;
 		wp_mkdir_p( dirname( $target ) );
@@ -343,6 +371,29 @@ function jb_toys_fingerprint( $dir ) {
 }
 
 /**
+ * Whether a script has added enough for one day: too many new versions of this toy, or of all toys together. It
+ * goes by the folders' own dates, so versions added on the admin screen count too.
+ *
+ * @param string $slug The toy's name.
+ * @return bool
+ */
+function jb_toys_daily_done( $slug ) {
+	$home     = jb_toys_base()['dir'];
+	$since    = time() - DAY_IN_SECONDS;
+	$all      = 0;
+	$this_one = 0;
+	foreach ( jb_toys_all() as $name => $versions ) {
+		foreach ( $versions as $v ) {
+			if ( filemtime( "$home/$name/v$v" ) > $since ) {
+				$all++;
+				$this_one += (string) $name === $slug ? 1 : 0;
+			}
+		}
+	}
+	return $this_one >= JB_TOYS_MAX_DAILY || $all >= JB_TOYS_MAX_ALL;
+}
+
+/**
  * Adds a version of a toy, from a ZIP or a single page. The one way in, for the admin screen and for scripts.
  *
  * Files are put together in a hidden folder first and then renamed into place. The rename can't land on a version
@@ -351,11 +402,11 @@ function jb_toys_fingerprint( $dir ) {
  * @param string $slug The toy's name, already checked.
  * @param array  $from 'zip' (a file's path) or 'html' (a page).
  * @param array  $opts 'strict': refuse a ZIP with anything not allowed. 'reuse': when nothing changed since the
- *                     newest version, return that one.
+ *                     newest version, return that one. 'limit': stop at the daily limits.
  * @return array{version: int, created: bool, skipped: string[]}|WP_Error
  */
 function jb_toys_add_version( $slug, $from, $opts = array() ) {
-	$opts     = $opts + array( 'strict' => false, 'reuse' => false );
+	$opts     = $opts + array( 'strict' => false, 'reuse' => false, 'limit' => false );
 	$home     = jb_toys_base()['dir'];
 	$incoming = "$home/.incoming";
 	$stage    = $incoming . '/' . bin2hex( random_bytes( 12 ) );
@@ -363,8 +414,11 @@ function jb_toys_add_version( $slug, $from, $opts = array() ) {
 	if ( ! wp_mkdir_p( $stage ) ) {
 		return $no_room;
 	}
-	foreach ( (array) glob( "$incoming/*", GLOB_ONLYDIR ) as $old ) { // left by an upload the server cut off
-		if ( filemtime( $old ) < time() - DAY_IN_SECONDS ) {
+	// "finally" below cleans up, except when PHP stops on a fatal error or a time limit; this covers those. If the
+	// server kills PHP outright, the next upload clears what was left, once it is an hour old.
+	register_shutdown_function( 'jb_toys_remove_dir', $stage );
+	foreach ( (array) glob( "$incoming/*", GLOB_ONLYDIR ) as $old ) {
+		if ( filemtime( $old ) < time() - HOUR_IN_SECONDS ) {
 			jb_toys_remove_dir( $old );
 		}
 	}
@@ -384,15 +438,18 @@ function jb_toys_add_version( $slug, $from, $opts = array() ) {
 			return new WP_Error( 'jb_toys', __( 'No page was found to open. A toy needs an index.html (or another .html page) at the top of its folder.', 'jb-toybox' ) );
 		}
 
-		// One at a time per toy from here, so two copies of the same upload are recognised as the same.
-		$lock = @fopen( "$incoming/$slug.lock", 'c' ); // phpcs:ignore WordPress
-		if ( $lock ) {
-			flock( $lock, LOCK_EX );
+		// One upload at a time from here, so copies of the same upload are recognised and the daily count is right.
+		$lock = @fopen( "$incoming/lock", 'c' ); // phpcs:ignore WordPress
+		if ( ! ( $lock && flock( $lock, LOCK_EX ) ) && $opts['limit'] ) {
+			return $no_room;
 		}
 		$versions = jb_toy_versions( $slug );
 		$newest   = $versions ? max( $versions ) : 0;
 		if ( $opts['reuse'] && $newest && jb_toys_fingerprint( $stage ) === jb_toys_fingerprint( "$home/$slug/v$newest" ) ) {
 			return array( 'version' => $newest, 'created' => false, 'skipped' => $skipped );
+		}
+		if ( $opts['limit'] && jb_toys_daily_done( $slug ) ) {
+			return new WP_Error( 'jb_toys_daily', 'Too many new versions today, of this toy or in all. Try again tomorrow, or use Posts → Toy files.' );
 		}
 		if ( ! wp_mkdir_p( "$home/$slug" ) ) {
 			return $no_room;
@@ -504,6 +561,8 @@ function jb_toys_handle_upload() {
 	if ( $skipped ) {
 		/* translators: %d: number of files. */
 		$text .= ' ' . sprintf( _n( '(%d file was left out because its type is not allowed.)', '(%d files were left out because their types are not allowed.)', count( $skipped ), 'jb-toybox' ), count( $skipped ) );
+		/* translators: %s: the first few names. */
+		$text .= ' ' . sprintf( __( 'Left out: %s.', 'jb-toybox' ), jb_toys_some( $skipped ) );
 	}
 	if ( $play ) {
 		$post = jb_toys_link_post( $slug, $version );
@@ -622,8 +681,12 @@ function jb_toys_page() {
  * uses it (tools/upload.js there).
  *
  * It takes an application password of a user whose role is Toy uploader, over HTTPS, and nothing else: not a
- * signed-in browser, and not an administrator's password. That role can't sign in to the admin, read or edit
- * anything, and its application passwords work for this one address only. It can't start a new toy.
+ * signed-in browser, and not an administrator's password. That role can't open any admin screen or use any other
+ * REST address, and its application passwords work for this one only. It can't start a new toy.
+ *
+ * To take a password back, revoke it BEFORE removing the line from wp-config.php. While uploads are off the
+ * password doesn't work, but WordPress also hides the list to revoke it from, and it would work again if the line came
+ * back. If the line is already gone, delete the user.
  *
  * What this can't prevent: a toy's code runs on this site's own domain. Someone with that password could put up a
  * version whose script acts as an administrator who opens it while signed in. Treat the password as a powerful one.
@@ -639,8 +702,8 @@ function jb_toys_api_on() {
 }
 
 /**
- * The Toy uploader role, with one capability. It exists only while uploads are on and is never saved to the
- * database, so turning uploads off leaves its users with no rights at all.
+ * The Toy uploader role, with one capability. It exists only while uploads are on, and jb_toys_role_unsaved()
+ * keeps it out of the database, so turning uploads off leaves its users with no rights at all.
  *
  * @param WP_Roles $roles The site's roles.
  */
@@ -655,6 +718,21 @@ function jb_toys_role( $roles ) {
 	$roles->role_names[ JB_TOYS_ROLE ]   = $name;
 }
 add_action( 'wp_roles_init', 'jb_toys_role' );
+
+/**
+ * Leaves the Toy uploader role out when WordPress saves the roles. It saves the whole list whenever a plugin adds
+ * a role or a capability, and would otherwise save this one with it.
+ *
+ * @param mixed $roles The roles about to be saved.
+ * @return mixed
+ */
+function jb_toys_role_unsaved( $roles ) {
+	if ( is_array( $roles ) ) {
+		unset( $roles[ JB_TOYS_ROLE ] );
+	}
+	return $roles;
+}
+add_filter( 'pre_update_option_' . $GLOBALS['wpdb']->get_blog_prefix() . 'user_roles', 'jb_toys_role_unsaved', PHP_INT_MAX );
 
 /**
  * Whether a user is a Toy uploader. Reads what is saved on the user, so it still knows one while uploads are off.
@@ -697,6 +775,17 @@ function jb_toys_fence( $result, $server, $request ) {
 	return $result;
 }
 add_filter( 'rest_pre_dispatch', 'jb_toys_fence', PHP_INT_MAX, 3 );
+
+/**
+ * Keeps a Toy uploader out of wp-admin, admin-ajax.php and admin-post.php. WordPress lets any signed-in user open
+ * authorize-application.php, where they could make themselves another application password.
+ */
+function jb_toys_no_admin() {
+	if ( jb_toys_is_uploader( wp_get_current_user() ) ) {
+		wp_die( 'This account can only upload toys.', '', array( 'response' => 403 ) );
+	}
+}
+add_action( 'admin_init', 'jb_toys_no_admin', PHP_INT_MIN );
 
 /**
  * The address, only while uploads are on.
@@ -747,17 +836,8 @@ function jb_toys_api_upload( $request ) {
 	if ( strlen( $slug ) > 80 || ! preg_match( '/^[a-z0-9]+(-[a-z0-9]+)*$/D', $slug ) ) {
 		return $fail( 400, 'jb_toys_name', 'A toy\'s name is lowercase letters, numbers and single dashes.' );
 	}
-	$versions = jb_toy_versions( $slug );
-	if ( ! $versions ) {
+	if ( ! jb_toy_versions( $slug ) ) {
 		return $fail( 404, 'jb_toys_unknown', 'There is no toy with that name. Add its first version in Posts → Toy files.' );
-	}
-	$dir    = jb_toys_base()['dir'] . "/$slug";
-	$recent = 0;
-	foreach ( $versions as $v ) {
-		$recent += filemtime( "$dir/v$v" ) > time() - DAY_IN_SECONDS ? 1 : 0;
-	}
-	if ( $recent >= JB_TOYS_MAX_DAILY ) {
-		return $fail( 429, 'jb_toys_daily', 'That toy has had too many new versions today. Try again tomorrow, or use Posts → Toy files.' );
 	}
 
 	$files = $request->get_file_params();
@@ -783,7 +863,7 @@ function jb_toys_api_upload( $request ) {
 		if ( filesize( $zip ) > JB_TOYS_MAX_ZIP ) {
 			return $fail( 413, 'jb_toys_size', sprintf( 'The largest ZIP this takes is %d MB.', JB_TOYS_MAX_ZIP / 1048576 ) );
 		}
-		$added = jb_toys_add_version( $slug, array( 'zip' => $zip ), array( 'strict' => true, 'reuse' => true ) );
+		$added = jb_toys_add_version( $slug, array( 'zip' => $zip ), array( 'strict' => true, 'reuse' => true, 'limit' => true ) );
 	} catch ( Throwable $e ) {
 		return $fail( 500, 'jb_toys_error', 'The upload failed, and nothing was added.' );
 	} finally {
@@ -792,7 +872,8 @@ function jb_toys_api_upload( $request ) {
 		}
 	}
 	if ( is_wp_error( $added ) ) {
-		return $fail( 'jb_toys_disk' === $added->get_error_code() ? 500 : 422, $added->get_error_code(), $added->get_error_message() );
+		$status = array( 'jb_toys_disk' => 500, 'jb_toys_daily' => 429 );
+		return $fail( $status[ $added->get_error_code() ] ?? 422, $added->get_error_code(), $added->get_error_message() );
 	}
 
 	// Play already opens the new version in any post that links to /play/<name>/, so those posts say so. The post's
@@ -804,11 +885,13 @@ function jb_toys_api_upload( $request ) {
 				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private' ),
 				'meta_key'    => 'toy_play_url', // phpcs:ignore WordPress.DB.SlowDBQuery -- once per upload.
 				'meta_value'  => "/play/$slug/", // phpcs:ignore WordPress.DB.SlowDBQuery
+				'numberposts' => -1,
 				'fields'      => 'ids',
 			)
 		);
+		$newest = max( jb_toy_versions( $slug ) ); // which another upload may have added a moment ago
 		foreach ( $posts as $id ) {
-			jb_toys_mark_updated( $id, $added['version'] );
+			jb_toys_mark_updated( $id, $newest );
 		}
 	}
 	return new WP_REST_Response(

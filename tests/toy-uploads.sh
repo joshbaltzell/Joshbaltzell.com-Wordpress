@@ -77,6 +77,7 @@ TOY_ED="ed:$(wp --path="$SITE" user application-password create ed test --porcel
 wpt post create --post_title='Test toy' --post_name=test-toy --post_status=publish --meta_input='{"toy_play_url":"/play/test-toy/"}'
 wpt post create --post_title='Second toy' --post_name=second-toy --post_status=publish --meta_input='{"toy_play_url":"https://example.com/"}'
 wpt post create --post_title='Other name' --post_name=other-name --post_status=draft --meta_input='{"toy_play_url":"/play/test-toy/"}'
+wpt eval 'for ( $i = 0; $i < 7; $i++ ) { wp_insert_post( array( "post_title" => "Many $i", "post_name" => "many-$i", "post_status" => "publish", "meta_input" => array( "toy_play_url" => "/play/race-toy/" ) ) ); }'
 for toy in test-toy second-toy race-toy same-toy busy-toy; do
 	mkdir -p "$SITE/wp-content/uploads/toys/$toy/v1"
 	echo '<!doctype html>first' > "$SITE/wp-content/uploads/toys/$toy/v1/index.html"
