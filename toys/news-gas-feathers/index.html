@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oil fell. Why is gas still expensive?</title>
+<title>When oil falls, how fast does gas follow?</title>
 <meta name="description" content="Drop the price of oil and watch how slowly the pump price follows, and what the wait costs a driver.">
 <link rel="stylesheet" href="../kit/toy.css">
 <link rel="stylesheet" href="../news-kit/news-kit.css">
@@ -13,56 +13,67 @@
 <script src="../news-kit/news-kit.js"></script>
 <script src="../news-kit/scene.js"></script>
 <script>
-/* Built on the news kit. "Rockets and feathers": pump prices tend to rise fast when oil rises and fall slowly when it falls. */
-var STEO = { label: 'EIA outlook, Nov 2026', url: 'https://www.eia.gov/outlooks/steo/' };
-var GASUPDATE = { label: 'EIA gasoline update, Dec 2026', url: 'https://www.eia.gov/petroleum/gasdiesel/' };
+/* Built on the news kit. "Rockets and feathers": pump prices tend to rise fast when oil rises and fall slowly when it falls.
+   Where every number came from, and how the speeds were worked out: FACTS.md. */
+var BRENT = { label: 'EIA weekly Brent price', url: 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=W' };
+var PUMP = { label: 'EIA weekly gasoline price', url: 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=EMM_EPMR_PTE_NUS_DPG&f=W' };
+var RULE = { label: 'EIA, 2012', url: 'https://www.eia.gov/todayinenergy/detail.php?id=6850' };
+var BCG = { label: 'Borenstein, Cameron and Gilbert, 1997', url: 'https://cameron.econ.ucdavis.edu/research/qje97.html' };
+var STEO = { label: 'EIA outlook, Dec 2026', url: 'https://www.eia.gov/outlooks/steo/' };
+
+/* What US regular gasoline averaged each Monday from 12 October to 14 December 2026 (EIA). Oil starts falling in week 4. */
+var ACTUAL = [4.331, 4.284, 4.269, 4.153, 3.995, 3.805, 3.642, 3.505, 3.464, 3.393];
+var NOV = { from: 121, to: 93, weeks: 2, spike: 0, rest: 1.39 };
 
 NewsKit.toy({
   el: '#toy',
-  asOf: '4 Dec 2026',
-  question: 'Oil fell. Why is gas still expensive?',
-  hook: 'In November 2026 the Energy Information Administration expected Brent crude to stay near $100 a barrel for the rest of the year, then slide to an average of $77 by late 2027. ' +
-        'When oil falls, the pump price is supposed to follow. This toy shows how slowly it can, and what the wait costs a driver.',
+  asOf: '21 Dec 2026',
+  question: 'When oil falls, how fast does gas follow?',
+  hook: 'Brent crude fell from about $121 a barrel to $93 in two weeks this November. Regular gas went from $4.27 a gallon in late October to $3.39 by 14 December. ' +
+        'The usual pattern is called rockets and feathers: up fast with oil, down slowly. Set the speeds and see what the wait costs.',
 
   inputs: [
-    { id: 'from', label: 'Oil price before the fall', min: 40, max: 150, step: 1, value: 100, unit: '$/bbl', key: true,
-      help: 'Brent crude, per barrel. EIA expects about $100 for the rest of 2026.', source: STEO },
-    { id: 'to', label: 'Oil price after the fall', min: 40, max: 150, step: 1, value: 77, unit: '$/bbl', key: true,
-      help: 'EIA’s forecast for late 2027 is an average of $77.', source: STEO },
-    { id: 'weeks', label: 'Weeks oil takes to get there', min: 1, max: 52, step: 1, value: 4, unit: 'weeks',
-      help: 'A crash takes a week or two. EIA’s forecast is a slow slide over a year.', assumed: true },
-    { id: 'down', label: 'How fast pumps follow a fall', min: 2, max: 60, step: 1, value: 10, unit: '%', key: true,
-      help: 'The share of the gap to the oil-based price that stations close each week while it is falling. Illustrative.', assumed: true },
-    { id: 'up', label: 'How fast pumps follow a rise', min: 2, max: 90, step: 1, value: 50, unit: '%',
-      help: 'The same, while the oil-based price is rising. Illustrative; the point is that it is faster.', assumed: true },
-    { id: 'spike', label: 'A spike before the fall', min: 0, max: 50, step: 1, value: 0, unit: '$/bbl',
-      help: 'Oil jumps by this much for a few weeks, then falls. 0 means no spike.', assumed: true },
-    { id: 'rest', label: 'Everything but crude in a gallon', min: 1.5, max: 3, step: 0.01, value: 1.58, unit: '$',
-      help: 'Refining, distribution, taxes and margins. $1.58 makes EIA’s forecast add up: $3.89 a gallon in 2026 with Brent at $97 a barrel.', source: STEO },
-    { id: 'gallons', label: 'Gallons a driver buys a week', min: 2, max: 30, step: 1, value: 10, unit: 'gal', assumed: true }
+    { id: 'from', label: 'Oil before, a barrel', min: 40, max: 150, step: 1, value: NOV.from, unit: '$',
+      help: 'Brent crude. It averaged $121 in the week ending 30 October 2026.', source: BRENT },
+    { id: 'to', label: 'Oil falls to, a barrel', min: 40, max: 150, step: 1, value: NOV.to, unit: '$', key: true,
+      help: 'Brent averaged $93 in the week ending 13 November.', source: BRENT },
+    { id: 'down', label: 'How fast pumps follow a fall', min: 2, max: 90, step: 1, value: 30, unit: '%', key: true,
+      help: 'Share of the remaining gap closed each week. EIA’s rule of thumb works out to about 30%; the 1997 study’s falls, about 10%.', source: RULE },
+    { id: 'up', label: 'How fast pumps follow a rise', min: 2, max: 90, step: 1, value: 40, unit: '%',
+      help: 'The same, for a rise. The 1997 study’s estimates work out to about 40% a week.', source: BCG },
+    { id: 'weeks', label: 'Weeks oil takes to get there', min: 1, max: 52, step: 1, value: NOV.weeks, unit: 'wk',
+      help: 'Two this November. EIA’s forecast for 2027 is a slow slide over most of a year.', source: BRENT },
+    { id: 'spike', label: 'A spike first', min: 0, max: 60, step: 1, value: NOV.spike, unit: '$',
+      help: 'Oil climbs by this much over two weeks and stays there for three, then heads for the price after. 0 means no spike.', assumed: true },
+    { id: 'rest', label: 'Everything but crude in a gallon', min: 1, max: 3, step: 0.01, value: NOV.rest, unit: '$',
+      help: 'Refining, distribution, taxes and margins: what was left of the $4.27 pump price on 26 October after $121 crude. Worked out from EIA’s two price series.', source: PUMP },
+    { id: 'gallons', label: 'Gallons a driver buys a week', min: 2, max: 30, step: 1, value: 10, unit: 'gal', help: 'The 1997 study used ten as its example, too.', assumed: true }
   ],
 
   presets: [
-    { label: 'A quick crash', values: { weeks: 1 },
-      note: 'Oil drops $23 in a single week. The pump price should drop about 55¢ right away; in this model it takes months.' },
-    { label: 'EIA’s slow slide', values: { weeks: 52 },
-      note: 'The same $23 drop, spread over a year as in EIA’s forecast. The pump is never far behind, about 10¢, but it stays behind all year, so the driver’s total extra comes out about the same. In this model the total depends on how far oil falls and how fast stations follow, not on how fast oil falls.' },
-    { label: 'Spike, then back down', values: { from: 77, to: 77, spike: 30, weeks: 4 },
-      note: 'Oil jumps $30 and comes back to where it started. Pumps rise within weeks and take months to come back, so drivers pay more even though oil ends where it began.' },
-    { label: 'What if pumps fell as fast as they rise', values: { down: 50 },
-      note: 'No feathers: stations cut as fast as they raise. The lag, and the extra cost, mostly go away.' }
+    { label: 'This November', values: {},
+      note: 'Real pumps, the chart’s third line, fell faster and further than the model. EIA credits busy refineries and low winter demand.' },
+    { label: 'The 1997 study’s feathers', values: { down: 10 },
+      note: 'The same fall at the speed measured for 1986 to 1992. By mid-December the model is still at $3.98. Real pumps were at $3.39.' },
+    { label: 'Up and back down', values: { from: 71, to: 71, spike: 53, weeks: 12, rest: 1.24, down: 10 },
+      note: 'Roughly spring 2026: Brent went from $71 to $124 and was back at $70 in early July. This uses the 1997 speeds. What drivers save while pumps lag on the way up is smaller than what they pay on the way down.' },
+    { label: 'Up and back, same speed', values: { from: 71, to: 71, spike: 53, weeks: 12, rest: 1.24, down: 40 },
+      note: 'No feathers: pumps fall as fast as they rise. The saving on the way up and the extra on the way down cancel out. Over a round trip the lag alone costs nothing; the difference in speeds does. The 1997 authors make the same point.' },
+    { label: 'EIA’s slow slide', values: { from: 95, to: 77, weeks: 48 },
+      note: 'EIA expects Brent to go from about $95 in December 2026 to $77 in late 2027. Spread over most of a year, the lag is only a few cents at any moment.' }
   ],
 
   model: function (v, kit) {
     var N = 78, perGal = function (oil) { return oil / 42; };     // 42 gallons in a barrel
-    var start = 4, spikeUp = 2, spikeHold = v.spike > 0 ? 3 : 0;
-    var fallStart = start + (v.spike > 0 ? spikeUp + spikeHold : 0), fallEnd = fallStart + v.weeks;
+    var start = 4, spikeUp = 2, spikeHold = 3, spiked = v.spike > 0;
+    var top = v.from + v.spike;                                   // oil just before its last move
+    var moveStart = start + (spiked ? spikeUp + spikeHold : 0), stop = moveStart + v.weeks - 1;   // stop: the week oil arrives
     var weeks = kit.range(N);
     var oil = weeks.map(function (w) {
       if (w < start) return v.from;
-      if (v.spike > 0 && w < start + spikeUp) return v.from + v.spike * (w - start + 1) / spikeUp;
-      if (w < fallStart) return v.from + v.spike;
-      if (w < fallEnd) return v.from + v.spike + (v.to - v.from - v.spike) * (w - fallStart + 1) / v.weeks;
+      if (spiked && w < start + spikeUp) return v.from + v.spike * (w - start + 1) / spikeUp;
+      if (w < moveStart) return top;
+      if (w < stop) return top + (v.to - top) * (w - moveStart + 1) / v.weeks;
       return v.to;
     });
     var target = oil.map(function (o) { return v.rest + perGal(o); });
@@ -75,91 +86,122 @@ NewsKit.toy({
     var extra = over.reduce(function (s, x) { return s + Math.max(0, x) * v.gallons; }, 0);
     var saved = over.reduce(function (s, x) { return s + Math.max(0, -x) * v.gallons; }, 0);
     var caught = -1;
-    for (var k = fallEnd - 1; k < N; k++) if (Math.abs(over[k]) < 0.10) { caught = k; break; }
-    var catchWeeks = caught < 0 ? null : Math.max(0, caught - (fallEnd - 1));       // counted from the week oil stops falling
-    var endPump = pump[Math.min(N - 1, fallEnd - 1)], endTarget = target[N - 1];
-    var drop = perGal(v.from + v.spike) - perGal(v.to);
+    for (var k = stop; k < N; k++) if (Math.abs(over[k]) < 0.10) { caught = k; break; }
+    var after = N - 1 - stop;                                             // weeks shown once oil has stopped
+    var catchWeeks = caught < 0 ? null : caught - stop;
+    var move = perGal(v.to - top), gapStop = over[stop], gapCents = Math.round(Math.abs(gapStop) * 100);
+    var falling = move < -0.005, rising = move > 0.005, still = !falling && !rising && !spiked;
+    var money = function (x) { return kit.fmt(x, '$', x < 9.995 ? 2 : 0); };
+    var cents = function (x) { var c = Math.round(Math.abs(x) * 100); return c < 100 ? c + '¢' : '$' + (c / 100).toFixed(2); };
+    var plural = function (n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); };
+    var side = gapCents < 1 ? 'level with what oil says' : cents(gapStop) + ' ' + (gapStop > 0 ? 'above' : 'below') + ' what oil says';
 
-    // The scene: tankers bring crude to the refinery, the station's tag steps down slowly, drivers fill up.
-    var snaps = [fallStart - 1, fallEnd - 1, fallEnd + 7, fallEnd + 19].map(function (w) { return Math.max(0, Math.min(N - 1, w)); });
+    // The scene: tankers bring crude to the refinery, the station's tag follows slowly, drivers fill up.
+    var snaps = [moveStart - 1, stop, stop + 4, stop + 12];
     var scene = {
-      caption: 'Tankers bring crude to the refinery, and the station sells it as gasoline. Both tags step through the same weeks: the week oil starts falling, the week it stops, then 8 and 20 weeks later. Watch the station lag.',
+      caption: 'Tankers bring crude to the refinery, and the station sells it as gasoline. Both tags step through the same four weeks: ' +
+        (spiked ? 'the end of the spike' : 'the last week at the old oil price') + ', the week oil gets to its final price, then 4 and 12 weeks later.',
       places: [
         { id: 'oil', kind: 'ship', x: .06, y: .72, nx: .14, ny: .05, label: 'Crude oil',
           tag: snaps.map(function (w) { return { text: '$' + Math.round(oil[w]) + ' a bbl', value: oil[w] }; }),
           note: 'A barrel holds 42 gallons, so each $1 on a barrel is about 2.4¢ on a gallon.' },
-        { id: 'refinery', kind: 'factory', x: .36, y: .1, nx: 1, ny: .05, labelAbove: true, label: 'Refinery', note: 'Refining, distribution and taxes add ' + kit.fmt(v.rest, '$', 2) + ' a gallon here. In this model that part never moves.' },
+        { id: 'refinery', kind: 'factory', x: .36, y: .1, nx: 1, ny: .05, labelAbove: true, label: 'Refinery', note: 'Refining, distribution, taxes and margins add ' + kit.fmt(v.rest, '$', 2) + ' a gallon here. In this model that part never moves.' },
         { id: 'station', kind: 'store', x: .68, y: .72, nx: .82, ny: .95, label: 'Gas station',
-          tag: snaps.map(function (w) { return { text: 'Wk ' + w + ': $' + pump[w].toFixed(2), value: pump[w], sale: over[w] > 0.1 }; }),
+          tag: snaps.map(function (w) { return { text: 'Wk ' + w + ': $' + pump[w].toFixed(2), value: pump[w], sale: over[w] >= 0.1 }; }),
           note: 'Closes ' + v.down + '% of the gap each week when prices are falling, ' + v.up + '% when they are rising.' },
-        { id: 'drivers', kind: 'home', x: 1, y: .72, nx: 0, ny: .95, label: 'Drivers', note: 'Buy ' + v.gallons + ' gallons a week and pay ' + kit.fmt(extra, '$', 0) + ' more than the oil price says, in total.' }
+        { id: 'drivers', kind: 'home', x: 1, y: .72, nx: 0, ny: .95, label: 'Drivers', note: 'Each buys ' + v.gallons + ' gallons a week. While pumps lag, that costs ' + money(extra) + ' extra and saves ' + money(saved) + '.' }
       ],
       flows: [
         { from: 'oil', to: 'refinery', who: 'box', n: 3, travel: 2, color: 'var(--ink)', size: 1 },
         { from: 'refinery', to: 'station', who: 'box', n: 3, travel: 2, color: 'var(--ember)', size: 1 },
         { from: 'drivers', to: 'station', who: 'person', n: 5, travel: 3, arc: .05 },
-        { from: 'drivers', to: 'station', who: 'coin', n: Math.min(8, extra / 10), travel: 2.5, arc: -.25 }
+        { from: 'drivers', to: 'station', who: 'coin', n: Math.min(8, extra / 8), travel: 2.5, arc: -.25 }
       ]
     };
 
-    var lines = [];
-    if (v.spike > 0) lines.push('On the way up, pumps followed within a few weeks; ' + (saved > 1 ? 'drivers saved ' + kit.fmt(saved, '$', 0) + ' while they lagged.' : 'there was hardly any saving.'));
-    if (v.down >= v.up) lines.push('With pumps falling as fast as they rise, the lag is short.');
+    // The sentence. Every branch says only what this run did.
+    var readout, path = spiked ? 'Oil spikes from ' + kit.fmt(v.from, '$', 0) + ' to ' + kit.fmt(top, '$', 0) + ', then ' : 'Oil ';
+    var follow = 'n this model the pump is ' + side + ' when oil gets there' +
+      (catchWeeks == null ? ', and still isn’t within 10¢ ' + plural(after, 'week') + ' later. ' :
+        catchWeeks === 0 ? '. ' : ' and takes ' + plural(catchWeeks, 'more week') + ' to get within 10¢. ');
+    var buyer = 'A driver buying ' + v.gallons + ' gallons a week ';
+    if (still) readout = 'Oil doesn’t move here, so there is nothing for pumps to follow. Move the oil price, or add a spike.';
+    else {
+      readout = falling || rising ?
+        path + (falling ? 'falls' : 'rises') + (spiked ? '' : ' from ' + kit.fmt(v.from, '$', 0)) + ' to ' + kit.fmt(v.to, '$', 0) + ' a barrel, worth ' + cents(move) + ' on a gallon, and i' :
+        'Oil rises from ' + kit.fmt(v.from, '$', 0) + ' to ' + kit.fmt(v.to, '$', 0) + ' a barrel and stays there. I';
+      readout += follow + (extra >= .005 && saved >= .005 ?
+        buyer + 'saves ' + money(saved) + ' while pumps lag on the way up and pays ' + money(extra) + ' extra while they lag on the way down.' :
+        saved >= .005 ? buyer + 'saves ' + money(saved) + ' while pumps lag.' : buyer + 'pays ' + money(extra) + ' extra while pumps lag.');
+    }
 
-    var readout = v.to > v.from + v.spike ? 'Oil rises here instead of falling, and in this model pumps follow a rise within a few weeks. Set the price after the fall lower to see the slow part.' :
-      drop <= 0.005 ? 'Oil didn’t fall here, so there is nothing for pumps to follow. Set the price after the fall lower.' :
-      (v.spike > 0 ? 'Oil spikes from ' + kit.fmt(v.from, '$', 0) + ' to ' + kit.fmt(v.from + v.spike, '$', 0) + ', then falls to ' : 'Oil goes from ' + kit.fmt(v.from, '$', 0) + ' to ') + kit.fmt(v.to, '$', 0) + ' a barrel, which should take about ' + Math.round(drop * 100) + '¢ off a gallon. ' +
-      'In this model the pump is still ' + Math.round(Math.max(0, over[fallEnd - 1]) * 100) + '¢ too high when oil stops falling' +
-      (catchWeeks == null ? ' and isn’t within 10¢ after ' + (N - fallEnd) + ' more weeks. ' : catchWeeks === 0 ? '. ' : ' and takes ' + catchWeeks + ' more week' + (catchWeeks === 1 ? '' : 's') + ' to get within 10¢. ') + 'A driver buying ' + v.gallons + ' gallons a week pays ' + kit.fmt(extra, '$', 0) + ' extra meanwhile. ' +
-      lines.join(' ');
+    var isNov = Object.keys(NOV).every(function (id) { return +v[id] === NOV[id]; });
+    var lines = [
+      { name: 'Pump price in the model', values: pump },
+      { name: 'What oil says (crude + everything else)', values: target, color: 'var(--note)', dashed: true }
+    ];
+    if (isNov) lines.push({ name: 'Real pump price, 12 Oct to 14 Dec 2026', values: ACTUAL, color: 'var(--olive)' });
+    // Show half a year, a year or all 78 weeks, whichever holds the catching up. The sums always run the full 78.
+    var need = (caught < 0 ? N : caught) + 8, shown = need <= 26 ? 26 : need <= 52 ? 52 : N;
+    var cut = function (a) { return a.slice(0, shown); };
+    lines.forEach(function (l) { l.values = cut(l.values); });
+    var onlySaved = extra < .005 && saved >= .005;
 
     return {
       scene: scene,
-      readout: readout.trim(),
+      readout: readout,
       numbers: [
-        { label: 'Pump price when oil stops falling', value: endPump, unit: '$', digits: 2,
-          note: endPump - target[fallEnd - 1] > 0.005 ? '+' + Math.round((endPump - target[fallEnd - 1]) * 100) + '¢ above what oil says' : null },
-        { label: 'Weeks for pumps to catch up', value: catchWeeks == null ? N - fallEnd : catchWeeks, unit: 'weeks', digits: 0, note: catchWeeks == null ? 'or more: not within 10¢ by the end' : 'after oil stops falling, to within 10¢' },
-        { label: 'Extra a driver pays during the lag', value: extra, unit: '$', digits: 0 },
-        { label: 'Where oil says the pump should settle', value: endTarget, unit: '$', digits: 2 }
+        { label: 'Pump price when oil gets there', value: pump[stop], unit: '$', digits: 2, note: gapCents < 1 ? null : side },
+        { label: 'Weeks more for pumps to catch up', value: catchWeeks == null ? after : catchWeeks, unit: '', digits: 0,
+          note: catchWeeks == null ? 'and still not within 10¢' : 'to within 10¢ of what oil says' },
+        { label: onlySaved ? 'What a driver saves during the lag' : 'Extra a driver pays during the lag', value: onlySaved ? saved : extra, unit: '$', digits: (onlySaved ? saved : extra) < 9.995 ? 2 : 0,
+          note: extra >= .005 && saved >= .005 ? 'after saving ' + money(saved) + ' on the way up' : null },
+        { label: 'Where oil says the pump should settle', value: target[N - 1], unit: '$', digits: 2 }
       ],
       charts: [
         { type: 'line', title: 'The pump price and what oil says it should be', note: 'dollars a gallon',
-          x: { label: 'weeks', values: weeks, mark: fallEnd - 1, markLabel: 'Oil stops falling' },
-          y: { unit: '$', zero: false },
-          series: [
-            { name: 'Pump price', values: pump },
-            { name: 'What oil says (crude + everything else)', values: target, color: 'var(--note)', dashed: true }
-          ] },
-        { type: 'line', title: 'How far the pump is above what oil says', note: 'cents a gallon',
-          x: { label: 'weeks', values: weeks },
-          y: { unit: '¢' },
-          series: [{ name: 'Pump minus oil-based price', values: over.map(function (x) { return x * 100; }), color: 'var(--ember)' }] },
-        { type: 'stack', title: 'A gallon the week oil stops falling', unit: '$',
+          x: { label: 'weeks', values: cut(weeks), mark: stop, markLabel: 'Oil gets there' },
+          y: { unit: '$', zero: false }, series: lines },
+        { type: 'line', title: 'How far the pump is from what oil says', note: 'cents a gallon; above zero, drivers pay extra',
+          x: { label: 'weeks', values: cut(weeks) },
+          y: { unit: '' },
+          series: [{ name: 'Pump minus oil-based price', values: cut(over).map(function (x) { return x * 100; }), color: 'var(--ember)' }] },
+        { type: 'stack', title: 'The pump price the week oil gets there', unit: '$',
           parts: [
-            { name: 'Crude oil', value: perGal(oil[fallEnd - 1]), color: 'var(--muted)' },
-            { name: 'Refining, distribution, taxes', value: v.rest, color: 'var(--olive)' },
-            { name: 'Lag: not passed on yet', value: Math.max(0, over[fallEnd - 1]), color: 'var(--ember)' }
+            { name: 'Crude oil', value: Math.min(perGal(oil[stop]), pump[stop]), color: 'var(--muted)' },
+            // When pumps are behind a rise, somebody is absorbing it, so this part is squeezed.
+            { name: gapStop < -.005 ? 'Everything else, squeezed by the lag' : 'Refining, distribution, taxes, margins', value: Math.max(0, v.rest + Math.min(0, gapStop)), color: 'var(--olive)' },
+            { name: 'Lag: fall not passed on yet', value: Math.max(0, gapStop), color: 'var(--ember)' }
           ] }
       ]
     };
   },
 
   assumptions: [
-    { label: 'Crude per gallon', value: '$1 a barrel = 2.4¢ a gallon (a barrel is 42 gallons)' },
+    { label: 'Crude per gallon', value: '$1 a barrel = 2.4¢ a gallon (a barrel is 42 gallons)', source: RULE },
     { label: 'Everything else in a gallon', value: 'Held still at the slider value' },
-    { label: 'Timeline', value: 'Steady for 4 weeks, then the spike or fall, 78 weeks shown' }
+    { label: 'In the long run', value: 'Pumps pass on all of an oil move. The 1997 study estimated about 81%.' },
+    { label: 'Timeline', value: 'Steady for 4 weeks, then the spike or the move. Costs are added up over 78 weeks; the charts show as many as they need' }
   ],
   limits: [
-    'How fast stations follow is a slider here, not a measured number. Studies find pumps tend to follow rises faster than falls, but how much varies by place and year.',
-    'Crude here is Brent, the world price EIA forecasts. Many US refiners buy cheaper West Texas crude, and EIA noted a large gap between the two in late 2026, so the price levels here run high. The lag is the point, not the level.',
-    'Taxes, refinery margins and distribution are held still. In 2026 refineries ran tight, and a squeeze there can keep prices up even when crude falls.',
-    'One national price. Gas varies a lot by region: on 30 November 2026 a gallon of regular averaged $5.19 in California and $3.07 on the Gulf Coast.',
-    'Weekly steps, one driver. Stations compete, and a price war can make the fall faster than this.'
+    'The weekly speeds are worked out from published estimates, not published as such, and the real ones vary by place, year and method. A 2016 study found retail prices rising three to four times as fast as they fall. A 2003 study using daily data found no such gap at the wholesale step.',
+    'Refining, distribution, taxes and margins are held still. In 2026 they weren’t: over the year they ran from about $1.10 to $2.12 a gallon on this toy’s arithmetic. Some of that swing is the lag itself, and some is refining: EIA pointed to unusually wide refinery margins over the summer.',
+    'Crude here is Brent, the world price. Many US refiners pay closer to the West Texas price, which was about $82 in early December when Brent was in the low 90s. The lag is the point, not the level.',
+    'One national price. On 14 December 2026 a gallon of regular averaged $5.05 in California and $2.94 on the Gulf Coast.',
+    'It shows the pattern, not the cause. Stations with local market power, drivers who shop around less when prices are falling, and inventories have all been proposed.'
   ],
   sources: [
-    { label: 'Short-Term Energy Outlook, November 2026 (EIA)', url: STEO.url, note: 'Brent and gasoline forecasts' },
-    { label: 'Gasoline and Diesel Fuel Update (EIA)', url: GASUPDATE.url, note: 'weekly prices and what a gallon pays for' }
+    { label: 'Do Gasoline Prices Respond Asymmetrically to Crude Oil Price Changes? (Borenstein, Cameron and Gilbert, 1997)', url: BCG.url, note: 'US prices, 1986 to 1992' },
+    { label: 'New Evidence on Asymmetric Gasoline Price Responses (Bachmeier and Griffin, 2003)', url: 'https://ideas.repec.org/a/tpr/restat/v85y2003i3p772-776.html', note: 'finds no asymmetry in wholesale prices' },
+    { label: 'Asymmetric Pass-Through in U.S. Gasoline Prices (Chesnes, 2016)', url: 'https://ideas.repec.org/a/sae/enejou/v37y2016i1p153-180.html', note: 'three to four times as fast up as down' },
+    { label: 'Asymmetric Price Adjustment and Consumer Search (Lewis, 2011)', url: 'https://econpapers.repec.org/RePEc:bla:jemstr:v:20:y:2011:i:2:p:409-449', note: 'drivers search less when prices fall' },
+    { label: 'Crude oil and pump prices, June 2012 (EIA)', url: RULE.url, note: 'half in two weeks, 80% in four' },
+    { label: 'Weekly Brent spot price (EIA)', url: BRENT.url },
+    { label: 'Weekly US regular gasoline price (EIA)', url: PUMP.url },
+    { label: 'Short-Term Energy Outlook, December 2026 (EIA)', url: STEO.url, note: 'forecasts, and why pumps are falling' },
+    { label: 'Crack spreads and pump prices, September 2026 (EIA)', url: 'https://www.eia.gov/todayinenergy/detail.php?id=68104', note: 'refinery margins this summer' },
+    { label: 'Pump prices, 10 December 2026 (AAA)', url: 'https://gasprices.aaa.com/pump-prices-continue-falling-but-remain-higher-than-last-year/', note: 'West Texas crude at about $82' },
+    { label: 'Gasoline and Diesel Fuel Update (EIA)', url: 'https://www.eia.gov/petroleum/gasdiesel/', note: 'prices by region' }
   ],
   credit: 'A toy model by Josh Baltzell. It shows the mechanism, not a forecast.'
 });
