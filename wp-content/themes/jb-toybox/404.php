@@ -1,7 +1,8 @@
 <?php
 /**
  * An address that leads nowhere. Plain words, two ways out, and three things
- * that do exist. The tipped block is still.
+ * that do exist. The tipped block is still here; assets/js/lost-page.js lets
+ * visitors pick it up, unless they ask for reduced motion.
  */
 
 get_header();

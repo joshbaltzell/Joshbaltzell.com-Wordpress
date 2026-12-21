@@ -88,6 +88,14 @@ function jb_toybox_enqueue_assets() {
 		}
 	}
 
+	// The 404 page's ledge: its pieces can be picked up. Matter.js loads for it here and for the pile, nowhere else.
+	if ( is_404() ) {
+		$file = 'assets/css/lost-page.css';
+		wp_enqueue_style( 'jb-lost-page', get_theme_file_uri( $file ), $previous, filemtime( get_theme_file_path( $file ) ) );
+		$file = 'assets/js/lost-page.js';
+		wp_enqueue_script( 'jb-lost-page', get_theme_file_uri( $file ), array( 'matter-js' ), filemtime( get_theme_file_path( $file ) ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	}
+
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
 	}
