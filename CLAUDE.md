@@ -32,6 +32,8 @@ Still to do:
 
 **Interactive articles** start from the theme's "Interactive article" block pattern (`patterns/interactive-article.php`): why it exists, the `[game]` embed, Try this first, What it shows, How the model works, Where it's simplified, Sources. Drafts live in `content/`. The first is Customs House (`content/customs-house.md`, post 1071, a draft, not live), the tariff game from Browser-Games uploaded as toy `customs-house` v1; its embed poster is a separate 16:9 image so it doesn't repeat the featured image.
 
+**Promotion:** `node bin/promo.mjs <slug>` makes a folder of material for a published post (a silent 1080×1350 clip, a still, and LinkedIn, X and alt text drafts) to review and post by hand. It never posts, blocks every non-GET request while recording, and takes an optional recipe in `content/promo/<slug>.json`; many games need one (see `docs/promo.md`).
+
 Comment spam is handled by `wp-content/mu-plugins/jb-comment-guard.php` (a signed stamp and a decoy field on the comment form, no outside service). It is live.
 
 ## The Theme (wp-content/themes/jb-toybox/)
