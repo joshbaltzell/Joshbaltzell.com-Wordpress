@@ -64,10 +64,11 @@ export function sceneFor(p, recipe) {
 /* ---- playing it ---- */
 const KEYS = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Enter: 13, Escape: 27, Tab: 9, Backspace: 8, Delete: 46, Shift: 16, Space: 32, '+': 187, '-': 189, '=': 187, '/': 191 };
 const TEXT = { Enter: '\r', Space: ' ' };
+const CODES = { '-': 'Minus', '=': 'Equal', '+': 'Equal', '/': 'Slash' };   // punctuation whose code isn't its character
 function keyEvent(name) {
   const key = name === 'Space' || name === ' ' ? ' ' : name, code = KEYS[name === ' ' ? 'Space' : name] ?? (/^[a-z0-9]$/i.test(name) ? name.toUpperCase().charCodeAt(0) : 0);
   if (!code) throw new Error(`No key called "${name}".`);
-  return { key, code: name === ' ' ? 'Space' : /^[a-z]$/i.test(name) ? 'Key' + name.toUpperCase() : /^\d$/.test(name) ? 'Digit' + name : name, windowsVirtualKeyCode: code, text: TEXT[name] ?? (name.length === 1 ? name : undefined) };
+  return { key, code: name === ' ' ? 'Space' : CODES[name] ?? (/^[a-z]$/i.test(name) ? 'Key' + name.toUpperCase() : /^\d$/.test(name) ? 'Digit' + name : name), windowsVirtualKeyCode: code, text: TEXT[name] ?? (name.length === 1 ? name : undefined) };
 }
 
 function player(br, screen, advance) {

@@ -8,8 +8,8 @@
        Featured:  assets/hub-card.jpg (the dock and customs house picture)
        Play:      /play/customs-house/   (set by ticking Play on the Toy files upload)
        Version:   1 until the December fairness pass is uploaded, then 2
-     Before publishing: package Browser-Games origin/main (d98e29a or later) as customs-house v2, then change version="1"
-     to version="2" in the shortcode. v1 has the easier electric-car case. The text below is true of both versions.
+     Before publishing: package Browser-Games branch customs-house-assumptions (the "What this lesson assumes" panel and
+     the fuller history, awaiting review) as customs-house v2, then change version="1" to version="2" in the shortcode. v1 has the easier electric-car case. The text below is true of both versions.
      Facts rechecked 2026-12-21. The claim / source / status list is content/customs-house-facts.md. The paragraph that
      starts "As of December 2026" goes stale first; recheck it on the day you publish. -->
 

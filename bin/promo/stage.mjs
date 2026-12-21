@@ -47,7 +47,7 @@ function stage(d) {
         : [...D.querySelectorAll(sel)];
       const el = all.find((e) => e.getClientRects().length); if (!el) return null;
       let r = el.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > w.innerHeight || r.left < 0 || r.right > w.innerWidth) { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); r = el.getBoundingClientRect(); }
+      if (r.top < 0 || r.bottom > w.innerHeight || r.left < 0 || r.right > w.innerWidth) { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); for (let o = frame.parentElement; o; o = o.parentElement) o.scrollTop = o.scrollLeft = 0; r = el.getBoundingClientRect(); }
       return S.toStage(r);
     },
     toStage(r) { const f = frame.getBoundingClientRect(), k = f.width / frame.offsetWidth; return { x: f.left + (r.left + r.width / 2) * k, y: f.top + (r.top + r.height / 2) * k, w: r.width * k, h: r.height * k }; },
