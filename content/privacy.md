@@ -28,7 +28,7 @@ If you leave a comment, the site keeps what you typed in the form (your name, em
 
 ## Toys and embedded things
 
-The toys and games run in your browser. Some of them load pictures from other servers. A Patch of Sky, for example, loads NASA's picture from the Space Telescope Science Institute's image server, which sees that request.
+The toys and games run in your browser. Many of the games load their typefaces from Google Fonts, which sees that request. Some toys load pictures from other servers. A Patch of Sky, for example, loads NASA's picture from the Space Telescope Science Institute's image server, which sees that request.
 
 On the Books page, a book's cover picture comes from [Open Library](https://openlibrary.org/), which sees that request. The covers of the books on your screen load as you scroll the shelves, so a cover is ready when you open its book.
 
