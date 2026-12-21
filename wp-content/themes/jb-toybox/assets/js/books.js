@@ -307,11 +307,11 @@
   }
 
   // Cover pictures are fetched ahead of time, so one is there when its book turns round: for the books on screen
-  // or about to be (a few at a time, nearest first come first), and at once for a book that is pointed at or
+  // or about to be (eight at a time, because archive.org can take five seconds to answer for each), and at once for a book that is pointed at or
   // pressed. Nothing is fetched ahead for readers who have asked their browser to save data.
   var fetched = {}, queue = [], busy = 0;
   function pump() {
-    while (busy < 4 && queue.length) {
+    while (busy < 8 && queue.length) {
       var i = new Image(); busy++;
       i.onload = i.onerror = function () { busy--; pump(); };
       i.referrerPolicy = 'no-referrer'; i.src = queue.shift();

@@ -59,7 +59,7 @@ The whole thing uses the browser's built-in animation tools: CSS 3D transforms a
 
 ## Covers, done politely
 
-The cover pictures come from Open Library too. They ask websites to load covers from their servers rather than copy them, so the site doesn't store any cover art. The covers for the books on your screen, and the ones just past it, load ahead of time, four at a time, so a cover is there when its book turns around. Press a book before its cover has arrived and that one loads right away. If your browser asks sites to save data, a cover loads only when you point at its book or open it. If a book has no cover there, it keeps a plain lettered cover in its shelf colour.
+The cover pictures come from Open Library too. They ask websites to load covers from their servers rather than copy them, so the site doesn't store any cover art. The covers for the books on your screen, and the ones just past it, load ahead of time, eight at a time, so a cover is there when its book turns around. Press a book before its cover has arrived and that one loads right away. If your browser asks sites to save data, a cover loads only when you point at its book or open it. If a book has no cover there, it keeps a plain lettered cover in its shelf colour.
 
 I looked at other sources first. Amazon's images are only for sites whose main purpose is sending shoppers to Amazon, and Audible doesn't offer its images for other sites to use. The short summaries inside each book I wrote for the site, rather than copying the publishers' blurbs.
 
