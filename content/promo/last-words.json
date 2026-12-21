@@ -1,0 +1,135 @@
+{
+  "note": "The guided first page, which deals the same cards every time. BEGIN and the welcome card are pressed before the recording, so the title screen (and its content note) is skipped. Keys 1 to 5 are places in the hand.",
+  "before": [
+    {
+      "wait": 0.5
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 1
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 1.5
+    }
+  ],
+  "steps": [
+    {
+      "wait": 0.5
+    },
+    {
+      "key": "1"
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "key": "2"
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "key": "3"
+    },
+    {
+      "wait": 0.7
+    },
+    {
+      "wait": 0.6
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 2.2
+    },
+    {
+      "key": "1"
+    },
+    {
+      "wait": 0.55
+    },
+    {
+      "key": "2"
+    },
+    {
+      "wait": 0.55
+    },
+    {
+      "key": "3"
+    },
+    {
+      "wait": 0.55
+    },
+    {
+      "key": "4"
+    },
+    {
+      "wait": 0.55
+    },
+    {
+      "key": "5"
+    },
+    {
+      "wait": 0.55
+    },
+    {
+      "wait": 0.9
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 1.1
+    },
+    {
+      "key": "1"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "key": "2"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "key": "3"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "key": "4"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 3
+    }
+  ],
+  "captions": [
+    {
+      "text": "Chain word cards into a sentence and it happens, literally.",
+      "seconds": 8.5
+    },
+    {
+      "text": "The last noun takes the blow.",
+      "seconds": 6.5
+    }
+  ],
+  "still": 9.6
+}

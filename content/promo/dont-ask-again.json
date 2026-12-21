@@ -1,0 +1,202 @@
+{
+  "note": "Enter closes the welcome panel before the recording. Then Enter approves each proposal, faster and faster, which builds the vibe streak. No clicks: clicking the YES key would scroll the proposals off screen.",
+  "width": 540,
+  "before": [
+    {
+      "wait": 1
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 2
+    }
+  ],
+  "steps": [
+    {
+      "wait": 0.8
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 1.0
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.92
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.84
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.76
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.6799999999999999
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.6
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.52
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.43999999999999995
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.36
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.28
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 0.22
+    }
+  ],
+  "seconds": 15,
+  "still": 3
+}

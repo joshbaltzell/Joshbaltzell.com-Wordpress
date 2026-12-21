@@ -1,0 +1,87 @@
+{
+ "note": "Puzzle 1. The first season is watched before the recording (it can't be skipped). Then four skills are bought (Stampede, Angry Rabbits, Antler Season, Royal Jelly: a solution found with the game's own sim.js), Try it runs the season again; S skips the walk-in, then later skips to the result. Royal Jelly is tapped because its key is the minus key.",
+ "before": [
+  {
+   "wait": 1
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "key": "1"
+  },
+  {
+   "wait": 18
+  }
+ ],
+ "steps": [
+  {
+   "wait": 0.8
+  },
+  {
+   "key": "5"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "key": "6"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "key": "8"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "click": [
+    0.528,
+    0.758
+   ]
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "key": "s"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "key": "s"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "key": "s"
+  },
+  {
+   "wait": 4
+  }
+ ],
+ "captions": [
+  {
+   "text": "A new wolf is in the meadow.",
+   "seconds": 4
+  },
+  {
+   "text": "Rebalance the animals until the meadow is fair.",
+   "seconds": 10
+  }
+ ],
+ "still": 11.5
+}

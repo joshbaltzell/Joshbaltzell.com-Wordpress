@@ -1,0 +1,139 @@
+{
+  "note": "Two-player on the default Mega Grid, so both sides are scripted and the game is the same every run: X wins with a diagonal of five.",
+  "before": [
+    {
+      "scroll": 1070,
+      "seconds": 0.1
+    },
+    {
+      "click": ".toggle-btn:nth-child(2)",
+      "quiet": true
+    },
+    {
+      "click": "#btn-start",
+      "quiet": true
+    },
+    {
+      "scroll": -2000,
+      "seconds": 0.1
+    },
+    {
+      "wait": 1.5
+    }
+  ],
+  "steps": [
+    {
+      "wait": 0.2
+    },
+    {
+      "click": [
+        0.464,
+        0.358
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.464,
+        0.433
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.536,
+        0.283
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.536,
+        0.433
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.391,
+        0.433
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.609,
+        0.433
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.682,
+        0.433
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.464,
+        0.283
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.318,
+        0.508
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.391,
+        0.283
+      ]
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "click": [
+        0.609,
+        0.208
+      ]
+    },
+    {
+      "wait": 0.15
+    }
+  ],
+  "still": 8.6,
+  "captions": [
+    {
+      "text": "Tic-tac-toe on a mega grid, an endless board, grids inside grids, or with gravity.",
+      "seconds": 6
+    },
+    {
+      "text": "On the Mega Grid you set how many in a row wins.",
+      "seconds": 5.5
+    }
+  ]
+}

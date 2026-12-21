@@ -1,0 +1,90 @@
+{
+  "note": "The first room is empty: the steps line up with the east door, walk through it and circle. The weapon aims itself. If the boss falls, 1 and 1 again pick a blessing and a curse.",
+  "width": 420,
+  "before": [
+    {
+      "wait": 0.5
+    },
+    {
+      "key": "Space"
+    },
+    {
+      "wait": 1.8
+    },
+    {
+      "key": "ArrowDown",
+      "hold": 0.3
+    }
+  ],
+  "steps": [
+    {
+      "key": "ArrowRight",
+      "hold": 1.7
+    },
+    {
+      "key": "ArrowUp",
+      "hold": 0.6
+    },
+    {
+      "key": "ArrowRight",
+      "hold": 0.8
+    },
+    {
+      "key": "ArrowDown",
+      "hold": 1.2
+    },
+    {
+      "key": "ArrowLeft",
+      "hold": 0.8
+    },
+    {
+      "key": "ArrowUp",
+      "hold": 1.2
+    },
+    {
+      "key": "ArrowDown",
+      "hold": 0.6
+    },
+    {
+      "wait": 1.2
+    },
+    {
+      "key": "1"
+    },
+    {
+      "wait": 0.9
+    },
+    {
+      "key": "1"
+    },
+    {
+      "wait": 0.6
+    },
+    {
+      "key": "ArrowUp",
+      "hold": 0.6
+    },
+    {
+      "key": "ArrowRight",
+      "hold": 0.8
+    },
+    {
+      "key": "ArrowDown",
+      "hold": 1.2
+    },
+    {
+      "key": "ArrowLeft",
+      "hold": 0.8
+    },
+    {
+      "key": "ArrowUp",
+      "hold": 1.2
+    },
+    {
+      "key": "ArrowDown",
+      "hold": 0.6
+    }
+  ],
+  "seconds": 15,
+  "still": 2.5
+}

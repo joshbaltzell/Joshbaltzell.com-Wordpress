@@ -1,0 +1,54 @@
+{
+  "note": "Easy, scrolled to the board. Columns 4, 3, 5 open a line with two free ends; 2 or 6 finishes it unless the machine blocked. Only five moves, so the machine has little chance to win. The waits cover its turn: a key pressed during it is ignored.",
+  "width": 400,
+  "before": [
+    {
+      "click": "text=Easy",
+      "quiet": true
+    },
+    {
+      "scroll": 322,
+      "seconds": 0.3
+    },
+    {
+      "wait": 1.5
+    }
+  ],
+  "steps": [
+    {
+      "wait": 0.2
+    },
+    {
+      "key": "4"
+    },
+    {
+      "wait": 1.85
+    },
+    {
+      "key": "3"
+    },
+    {
+      "wait": 1.85
+    },
+    {
+      "key": "5"
+    },
+    {
+      "wait": 1.85
+    },
+    {
+      "key": "2"
+    },
+    {
+      "wait": 1.85
+    },
+    {
+      "key": "6"
+    },
+    {
+      "wait": 1.85
+    }
+  ],
+  "seconds": 13,
+  "still": 6
+}
